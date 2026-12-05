@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\MachineType;
+use App\Util\TurkishText;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -15,6 +16,24 @@ class MachineTypeRepository extends ServiceEntityRepository
     public function __construct(ManagerRegistry $registry)
     {
         parent::__construct($registry, MachineType::class);
+    }
+
+    /**
+     * UniqueEntity için: adı büyük/küçük harf ve boşluk farkı gözetmeden aynı olan tipler.
+     * Liste küçük olduğundan karşılaştırma PHP'de, Türkçe kurallarla yapılır (veritabanından bağımsız).
+     *
+     * @param array{name: string} $criteria
+     *
+     * @return MachineType[]
+     */
+    public function findBySimilarName(array $criteria): array
+    {
+        $wanted = TurkishText::normalize($criteria['name']);
+
+        return array_values(array_filter(
+            $this->findAll(),
+            static fn (MachineType $m) => TurkishText::normalize($m->getName()) === $wanted,
+        ));
     }
 
     /** @return MachineType[] Aktifler önce, ada göre. */

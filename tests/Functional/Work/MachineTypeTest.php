@@ -91,6 +91,24 @@ final class MachineTypeTest extends DatabaseTestCase
         self::assertNotNull($this->findByName('Compact Line'));
     }
 
+    public function testNameDifferingOnlyInCaseOrSpacesIsDuplicate(): void
+    {
+        $this->makeMachineType('Rotary Line');
+        $this->makeMachineType('İnline Dolum');
+        $this->client->loginUser($this->admin);
+
+        foreach (['rotary line', '  ROTARY   LINE ', 'inline dolum'] as $name) {
+            $this->client->request('GET', '/makine-tipleri');
+            $this->client->submitForm('Ekle', ['machine_type[name]' => $name]);
+            self::assertResponseStatusCodeSame(422, $name);
+            self::assertSelectorTextContains('main', 'Bu makine tipi zaten var.');
+        }
+
+        $this->client->request('GET', '/makine-tipleri');
+        $this->client->submitForm('Ekle', ['machine_type[name]' => 'Rotary Line 2']);
+        self::assertResponseRedirects('/makine-tipleri');
+    }
+
     public function testAdminRenamesAndDeactivatesThenReactivates(): void
     {
         $type = $this->makeMachineType('Dolum Makinesi');

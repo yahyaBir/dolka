@@ -9,7 +9,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 
 /** Yöneticinin tanımladığı makine tipleri (Rotary Line, Compact Line, Dolum makinesi…). */
 #[ORM\Entity(repositoryClass: MachineTypeRepository::class)]
-#[UniqueEntity(fields: ['name'], message: 'Bu makine tipi zaten var.')]
+#[UniqueEntity(fields: ['name'], message: 'Bu makine tipi zaten var.', repositoryMethod: 'findBySimilarName')]
 class MachineType
 {
     #[ORM\Id]
