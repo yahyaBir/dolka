@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ item.code }} düzenle{% endblock %}
+
+{% block content %}
+    <nav aria-label="Konum" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-steel-500">
+        <a href="{{ path('app_stock_index') }}" class="hover:text-ink">Stok kartları</a>
+        <span aria-hidden="true">›</span>
+        <a href="{{ path('app_stock_show', {code: item.code}) }}" class="font-mono hover:text-ink">{{ item.code }}</a>
+    </nav>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Stok kartını düzenle</h1>
+    <p class="mt-1 mb-8 text-steel-500" data-test="category">
+        Kategori: <span class="font-semibold text-ink">{{ item.category.name }}</span> · kod ve kategori değiştirilemez.
+    </p>
+    {{ include('stock/item/_form.html.twig', {category: item.category, button_label: 'Değişiklikleri kaydet', cancel_url: path('app_stock_show', {code: item.code})}) }}
+{% endblock %}

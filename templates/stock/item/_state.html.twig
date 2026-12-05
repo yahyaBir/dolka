@@ -1,0 +1,6 @@
+{# Stok durumu rozeti: Tükendi / Kritik. Değişken: item #}
+{% if item.outOfStock %}
+    <span class="badge bg-danger-soft text-danger">Tükendi</span>
+{% elseif item.critical %}
+    <span class="badge bg-danger-soft text-danger">Kritik</span>
+{% endif %}

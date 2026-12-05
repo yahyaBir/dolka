@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Stok kartı ekle{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_stock_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Stok kartları</a>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Stok kartı ekle</h1>
+    <div class="mt-3 mb-8 flex max-w-3xl flex-wrap items-center justify-between gap-3 rounded-md border border-steel-300 bg-white px-4 py-3" data-test="category">
+        <p>
+            <span class="text-steel-500">Kategori:</span> <span class="font-semibold">{{ category.name }}</span>
+            <span class="block text-sm text-steel-500">Stok kodu kaydedince verilir ({{ category.prefix }}-…). Kategori sonradan değiştirilemez.</span>
+        </p>
+        <a href="{{ path('app_stock_new') }}" class="btn btn--ghost">Başka kategori seç</a>
+    </div>
+    {{ include('stock/item/_form.html.twig', {button_label: 'Stok kartını oluştur', cancel_url: path('app_stock_index')}) }}
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Stok kartları{% endblock %}
+
+{% block main_class %}mx-auto max-w-7xl{% endblock %}
+
+{% block content %}
+    {% set show_price = is_granted('ROLE_DEPO') %}
+    {% set columns = category ? category.attributes : [] %}
+
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-display text-3xl font-bold sm:text-4xl">Stok kartları</h1>
+            <p class="mt-1 text-steel-500">Depodaki malzemeler, miktarları ve kritik seviyeleri.</p>
+        </div>
+        {% if is_granted('ROLE_DEPO') %}
+            <a href="{{ path('app_stock_new') }}" class="btn btn--primary">
+                {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Stok kartı ekle
+            </a>
+        {% endif %}
+    </div>
+
+    <div class="mt-6 flex flex-wrap gap-2">
+        <a href="{{ path('app_stock_index', {kritik: 1}) }}"
+           class="inline-flex min-h-11 items-center gap-2 rounded-full border px-4 text-sm font-semibold {{ critical_only ? 'border-danger bg-danger text-white' : (critical_count > 0 ? 'border-danger/40 bg-danger-soft text-danger hover:border-danger' : 'border-steel-300 bg-white text-steel-600 hover:border-steel-400') }}"
+           {{ critical_only ? 'aria-current="true"' }} data-test="critical-chip">
+            Kritik stoklar ({{ critical_count }})
+        </a>
+    </div>
+
+    <form method="get" class="mt-4 rounded-md border border-steel-300 bg-white p-4" data-turbo-frame="_top" aria-label="Stok filtreleri">
+        <div class="flex flex-wrap gap-3">
+            <label class="relative min-w-60 flex-[2_1_16rem]">
+                <span class="sr-only">Ara</span>
+                {{ include('_partials/icon.html.twig', {name: 'search', class: 'pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-steel-400'}) }}
+                <input type="search" name="q" value="{{ q }}" placeholder="Kod, ad, parça no veya marka" class="input pl-10">
+            </label>
+            <label class="min-w-44 flex-[1_1_11rem]">
+                <span class="sr-only">Kategori</span>
+                <select name="kategori" class="input input--select" onchange="this.form.requestSubmit()">
+                    <option value="">Tüm kategoriler</option>
+                    {% for c in categories %}
+                        <option value="{{ c.id }}" {{ category and category.id == c.id ? 'selected' }}>{{ c.name }}{{ not c.active ? ' (pasif)' }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="min-w-44 flex-[1_1_11rem]">
+                <span class="sr-only">Marka</span>
+                <select name="marka" class="input input--select" onchange="this.form.requestSubmit()">
+                    <option value="">Tüm markalar</option>
+                    {% for b in brands %}
+                        <option value="{{ b.id }}" {{ brand and brand.id == b.id ? 'selected' }}>{{ b.name }}{{ not b.active ? ' (pasif)' }}</option>
+                    {% endfor %}
+                </select>
+            </label>
+            <label class="min-w-40 flex-[1_1_10rem]">
+                <span class="sr-only">Durum</span>
+                <select name="durum" class="input input--select" onchange="this.form.requestSubmit()">
+                    <option value="active" {{ status == 'active' ? 'selected' }}>Aktif kartlar</option>
+                    <option value="inactive" {{ status == 'inactive' ? 'selected' }}>Pasif kartlar</option>
+                    <option value="all" {{ status == 'all' ? 'selected' }}>Tümü</option>
+                </select>
+            </label>
+            <label class="check">
+                <input type="checkbox" name="kritik" value="1" {{ critical_only ? 'checked' }} onchange="this.form.requestSubmit()">
+                <span>Yalnızca kritik</span>
+            </label>
+        </div>
+
+        {% if columns|length > 0 %}
+            <fieldset class="mt-4 border-t border-steel-200 pt-4" data-test="attribute-filters">
+                <legend class="sr-only">{{ category.name }} özellikleri</legend>
+                <p class="mb-2 text-sm font-semibold text-ink">{{ category.name }} özellikleri</p>
+                <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+                    {% for attr in columns %}
+                        {% set raw = attribute_input[attr.id] ?? null %}
+                        <div>
+                            <span class="mb-1.5 block text-sm text-steel-600" id="ozellik-{{ attr.id }}">{{ attr.name }}{{ attr.unit ? ' (' ~ attr.unit ~ ')' }}</span>
+                            {% if attr.type.value == 'number' %}
+                                <div class="flex items-center gap-2" role="group" aria-labelledby="ozellik-{{ attr.id }}">
+                                    <input type="text" inputmode="decimal" name="ozellik[{{ attr.id }}][min]" value="{{ raw is iterable ? (raw.min ?? '') : '' }}" placeholder="En az" aria-label="{{ attr.name }} en az" class="input">
+                                    <span class="text-steel-400" aria-hidden="true">–</span>
+                                    <input type="text" inputmode="decimal" name="ozellik[{{ attr.id }}][max]" value="{{ raw is iterable ? (raw.max ?? '') : '' }}" placeholder="En çok" aria-label="{{ attr.name }} en çok" class="input">
+                                </div>
+                            {% elseif attr.type.value == 'choice' %}
+                                <select name="ozellik[{{ attr.id }}]" class="input input--select" aria-labelledby="ozellik-{{ attr.id }}">
+                                    <option value="">Tümü</option>
+                                    {% for choice in attr.choices %}
+                                        <option value="{{ choice }}" {{ raw is not iterable and raw == choice ? 'selected' }}>{{ choice }}</option>
+                                    {% endfor %}
+                                </select>
+                            {% else %}
+                                <input type="text" name="ozellik[{{ attr.id }}]" value="{{ raw is not iterable ? raw : '' }}" placeholder="İçinde geçen" aria-labelledby="ozellik-{{ attr.id }}" class="input">
+                            {% endif %}
+                        </div>
+                    {% endfor %}
+                </div>
+            </fieldset>
+        {% endif %}
+
+        <div class="mt-3 flex flex-wrap gap-3">
+            <button class="btn btn--outline">Filtrele</button>
+            {% if is_filtered %}
+                <a href="{{ path('app_stock_index') }}" class="btn btn--ghost">Filtreleri temizle</a>
+            {% endif %}
+        </div>
+    </form>
+
+    {% if items is empty %}
+        <div class="mt-6 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+            {% if not has_any %}
+                <p class="font-display text-xl font-semibold">Henüz stok kartı yok</p>
+                <p class="mt-2 text-steel-500">
+                    {{ is_granted('ROLE_DEPO') ? 'Depodaki ilk malzemeyi "Stok kartı ekle" ile girerek başlayın.' : 'Depo sorumlusu stok kartı eklediğinde burada görünecek.' }}
+                </p>
+            {% else %}
+                <p class="font-display text-xl font-semibold">Filtreye uyan stok kartı yok</p>
+                <p class="mt-2 text-steel-500">Aramayı veya filtreleri değiştirin.</p>
+                <a href="{{ path('app_stock_index') }}" class="btn btn--outline mt-4">Filtreleri temizle</a>
+            {% endif %}
+        </div>
+    {% else %}
+        {# Masaüstü: tablo #}
+        <div class="mt-6 hidden overflow-x-auto rounded-md border border-steel-300 bg-white md:block">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kod</th>
+                        <th>Malzeme</th>
+                        <th>Kategori</th>
+                        {% for attr in columns %}<th>{{ attr.name }}</th>{% endfor %}
+                        <th>Marka</th>
+                        <th>Konum</th>
+                        <th class="text-right">Miktar</th>
+                        {% if show_price %}<th class="text-right">Fiyat</th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in items %}
+                        <tr class="{{ not item.active ? 'text-steel-500' }}">
+                            <td class="whitespace-nowrap font-mono text-sm">
+                                <a href="{{ path('app_stock_show', {code: item.code}) }}" class="hover:underline">{{ item.code }}</a>
+                            </td>
+                            <td>
+                                <a href="{{ path('app_stock_show', {code: item.code}) }}" class="font-semibold hover:underline">{{ item.name }}</a>
+                                {% if not item.active %}<span class="badge badge--muted ml-1">Pasif</span>{% endif %}
+                                {% if item.partNumber %}<p class="font-mono text-xs text-steel-500">{{ item.partNumber }}</p>{% endif %}
+                            </td>
+                            <td class="text-steel-600">{{ item.category.name }}</td>
+                            {% for attr in columns %}
+                                <td class="whitespace-nowrap text-steel-600">{{ attr.format(item.attributeValue(attr)) }}</td>
+                            {% endfor %}
+                            <td class="text-steel-600">{{ item.brand ? item.brand.name : '—' }}</td>
+                            <td class="text-steel-600">{{ item.location ?? '—' }}</td>
+                            <td class="whitespace-nowrap text-right">
+                                <span class="font-semibold tabular-nums {{ item.critical or item.outOfStock ? 'text-danger' }}">{{ item.quantity|qty(item.unit) }}</span>
+                                {% if item.critical or item.outOfStock %}<span class="ml-1">{{ include('stock/item/_state.html.twig') }}</span>{% endif %}
+                            </td>
+                            {% if show_price %}
+                                <td class="whitespace-nowrap text-right tabular-nums text-steel-600">{{ item.unitPrice|money(item.currency) }}</td>
+                            {% endif %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {# Mobil: dokunmatik liste #}
+        <ul class="mt-6 divide-y divide-steel-200 overflow-hidden rounded-md border border-steel-300 bg-white md:hidden" data-test="mobile-list">
+            {% for item in items %}
+                <li>
+                    <a href="{{ path('app_stock_show', {code: item.code}) }}" class="block min-h-11 px-4 py-3 active:bg-steel-50">
+                        <span class="flex items-start justify-between gap-3">
+                            <span class="min-w-0">
+                                <span class="block font-mono text-sm text-steel-500">{{ item.code }}</span>
+                                <span class="block font-semibold">{{ item.name }}</span>
+                                <span class="block truncate text-sm text-steel-500">
+                                    {{- [item.category.name, item.brand ? item.brand.name : null, item.partNumber]|filter(v => v)|join(' · ') -}}
+                                </span>
+                            </span>
+                            <span class="shrink-0 text-right">
+                                <span class="block font-semibold tabular-nums {{ item.critical or item.outOfStock ? 'text-danger' }}">{{ item.quantity|qty(item.unit) }}</span>
+                                {{ include('stock/item/_state.html.twig') }}
+                                {% if not item.active %}<span class="badge badge--muted">Pasif</span>{% endif %}
+                            </span>
+                        </span>
+                        {% if columns|length > 0 or item.location or show_price %}
+                            <span class="mt-1.5 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-steel-600">
+                                {% for attr in columns %}
+                                    <span>{{ attr.name }}: <span class="font-medium text-ink">{{ attr.format(item.attributeValue(attr)) }}</span></span>
+                                {% endfor %}
+                                {% if item.location %}<span>Yeri: <span class="font-medium text-ink">{{ item.location }}</span></span>{% endif %}
+                                {% if show_price and item.unitPrice is not null %}<span>Fiyat: <span class="font-medium text-ink">{{ item.unitPrice|money(item.currency) }}</span></span>{% endif %}
+                            </span>
+                        {% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="mt-3 text-sm text-steel-500" data-test="result-count">{{ items|length }} stok kartı</p>
+    {% endif %}
+{% endblock %}
