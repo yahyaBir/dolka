@@ -63,7 +63,7 @@
                 <p class="mt-2 rounded-md border border-dashed border-steel-300 bg-white px-4 py-5 text-steel-500">Termini geçmiş açık proje veya iş yok.</p>
             {% else %}
                 {% if admin.overdueProjects is not empty %}
-                    <h3 class="mt-4 text-sm font-semibold uppercase tracking-wide text-steel-500">Projeler</h3>
+                    <h3 class="mt-4 text-sm font-semibold text-steel-600">Projeler</h3>
                     <ul class="mt-2 divide-y divide-steel-200 rounded-md border border-steel-300 bg-white" id="overdue-projects">
                         {% for project in admin.overdueProjects %}
                             <li>
@@ -79,7 +79,7 @@
                 {% endif %}
 
                 {% if admin.overdueSubTasks is not empty %}
-                    <h3 class="mt-6 text-sm font-semibold uppercase tracking-wide text-steel-500">Alt görevler</h3>
+                    <h3 class="mt-6 text-sm font-semibold text-steel-600">Alt görevler</h3>
                     <ul class="mt-2 divide-y divide-steel-200 rounded-md border border-steel-300 bg-white" id="overdue-subtasks">
                         {% for subtask in admin.overdueSubTasks %}
                             <li class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
