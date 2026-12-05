@@ -6,6 +6,7 @@ use App\Entity\SubTask;
 use App\Entity\User;
 use App\Enum\WorkStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 
@@ -80,7 +81,7 @@ class SubTaskRepository extends ServiceEntityRepository
             ->leftJoin('s.assignee', 'u')->addSelect('u')
             ->andWhere('s.dueDate < :today')
             ->andWhere('s.status NOT IN (:closed)')
-            ->setParameter('today', $today)
+            ->setParameter('today', $today, Types::DATE_IMMUTABLE)
             ->setParameter('closed', [WorkStatus::Done->value, WorkStatus::Cancelled->value])
             ->orderBy('s.dueDate', 'ASC')
             ->getQuery()->getResult();

@@ -5,6 +5,7 @@ namespace App\Repository;
 use App\Entity\Project;
 use App\Enum\ProjectStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -61,7 +62,7 @@ class ProjectRepository extends ServiceEntityRepository
         return $this->createQueryBuilder('p')
             ->andWhere('p.dueDate < :today')
             ->andWhere('p.status IN (:open)')
-            ->setParameter('today', $today)
+            ->setParameter('today', $today, Types::DATE_IMMUTABLE)
             ->setParameter('open', self::openStatusValues())
             ->orderBy('p.dueDate', 'ASC')
             ->getQuery()->getResult();
