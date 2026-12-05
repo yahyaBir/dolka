@@ -225,6 +225,19 @@ final class ProjectManagementTest extends DatabaseTestCase
         self::assertSelectorTextContains('table tbody', 'Rotary hat');
     }
 
+    public function testSearchTreatsWildcardsAsText(): void
+    {
+        $this->makeProject($this->admin, 'Rotary hat');
+        $this->makeProject($this->admin, 'Dolum %50 hızlı');
+
+        $this->client->request('GET', '/projeler?q='.urlencode('%'));
+        self::assertSelectorCount(1, 'table tbody tr', '"%" her şeyle eşleşmemeli');
+        self::assertSelectorTextContains('table tbody', 'Dolum %50');
+
+        $this->client->request('GET', '/projeler?q=_');
+        self::assertSelectorNotExists('table tbody tr', '"_" tek karakter joker olarak çalışmamalı');
+    }
+
     public function testEmptyStates(): void
     {
         $this->client->request('GET', '/projeler?durum=all');

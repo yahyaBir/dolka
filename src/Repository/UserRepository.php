@@ -36,8 +36,8 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         $qb = $this->createQueryBuilder('u')->orderBy('u.active', 'DESC')->addOrderBy('u.fullName', 'ASC');
 
         if ($q) {
-            $qb->andWhere('LOWER(u.fullName) LIKE :q OR LOWER(u.username) LIKE :q')
-                ->setParameter('q', '%'.mb_strtolower($q).'%');
+            $qb->andWhere("LOWER(u.fullName) LIKE :q ESCAPE '!' OR LOWER(u.username) LIKE :q ESCAPE '!'")
+                ->setParameter('q', '%'.strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
         }
         if ('active' === $status) {
             $qb->andWhere('u.active = true');

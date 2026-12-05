@@ -90,8 +90,8 @@ class ProjectRepository extends ServiceEntityRepository
             ->addOrderBy('p.id', 'DESC');
 
         if ($q) {
-            $qb->andWhere('LOWER(p.code) LIKE :q OR LOWER(p.name) LIKE :q OR LOWER(p.customer) LIKE :q')
-                ->setParameter('q', '%'.mb_strtolower($q).'%');
+            $qb->andWhere("LOWER(p.code) LIKE :q ESCAPE '!' OR LOWER(p.name) LIKE :q ESCAPE '!' OR LOWER(p.customer) LIKE :q ESCAPE '!'")
+                ->setParameter('q', '%'.strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
         }
 
         if ('open' === $status) {
