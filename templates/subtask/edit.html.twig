@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Alt görev düzenle · {{ subtask.task.project.code }} #{{ subtask.task.number }}{% endblock %}
+
+{% block content %}
+    {{ include('task/_breadcrumb.html.twig', {task: subtask.task, link_task: true}) }}
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Alt görevi düzenle</h1>
+    <p class="mt-1 mb-8 text-steel-500">Statü burada değişmez; alt görev sayfasındaki düğmeleri kullanın.</p>
+    {{ include('subtask/_form.html.twig', {button_label: 'Değişiklikleri kaydet', cancel_url: path('app_subtask_show', {id: subtask.id})}) }}
+{% endblock %}

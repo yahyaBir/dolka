@@ -1,0 +1,34 @@
+{{ form_start(form, {attr: {class: 'max-w-2xl', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+
+    <fieldset class="rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Proje</legend>
+        {{ form_row(form.name) }}
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.customer) }}
+            {{ form_row(form.machineType) }}
+        </div>
+        {{ form_row(form.manager) }}
+        {% if form.status is defined %}{{ form_row(form.status) }}{% endif %}
+    </fieldset>
+
+    <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Takvim</legend>
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.startDate) }}
+            {{ form_row(form.dueDate) }}
+        </div>
+    </fieldset>
+
+    <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Notlar</legend>
+        {{ form_row(form.description) }}
+    </fieldset>
+
+    {{ form_rest(form) }}
+
+    <div class="mt-6 flex flex-wrap gap-3">
+        <button type="submit" class="btn btn--primary">{{ button_label }}</button>
+        <a href="{{ cancel_url }}" class="btn btn--ghost">Vazgeç</a>
+    </div>
+{{ form_end(form) }}

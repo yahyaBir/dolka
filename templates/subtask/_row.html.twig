@@ -1,0 +1,26 @@
+{# Alt görev satırı (proje ve görev sayfalarındaki listeler). Değişken: subtask #}
+<li class="flex flex-col gap-3 px-4 py-3 lg:flex-row lg:items-center lg:gap-4" id="alt-gorev-{{ subtask.id }}">
+    <div class="min-w-0 flex-1">
+        <div class="flex items-start justify-between gap-3">
+            <a href="{{ path('app_subtask_show', {id: subtask.id}) }}" class="font-semibold hover:underline {{ subtask.status.value == 'cancelled' ? 'text-steel-500 line-through' }}">{{ subtask.title }}</a>
+            <span class="lg:hidden">{{ include('_partials/status.html.twig', {status: subtask.status}) }}</span>
+        </div>
+        <p class="mt-0.5 flex flex-wrap gap-x-3 gap-y-1 text-sm text-steel-500">
+            <span>{{ subtask.assignee ? subtask.assignee.fullName : 'Atanmadı' }}</span>
+            {% if subtask.department %}<span>{{ subtask.department.label }}</span>{% endif %}
+            {% if subtask.dueDate %}<span>Termin: {{ include('_partials/due_date.html.twig', {item: subtask}) }}</span>{% endif %}
+        </p>
+        {% if subtask.statusNote %}
+            <p class="mt-1 text-sm text-[#8a6100]">Not: {{ subtask.statusNote }}</p>
+        {% endif %}
+    </div>
+    <span class="hidden shrink-0 lg:block">{{ include('_partials/status.html.twig', {status: subtask.status}) }}</span>
+    <div class="flex flex-wrap items-start gap-2 lg:shrink-0 lg:justify-end">
+        {{ include('subtask/_actions.html.twig', {subtask: subtask, size: 'sm'}) }}
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_subtask_edit', {id: subtask.id}) }}" class="btn btn--ghost min-h-9 px-2" title="Düzenle">
+                {{ include('_partials/icon.html.twig', {name: 'edit', class: 'size-5'}) }}<span class="sr-only">{{ subtask.title }} düzenle</span>
+            </a>
+        {% endif %}
+    </div>
+</li>

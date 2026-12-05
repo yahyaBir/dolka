@@ -1,0 +1,20 @@
+{{ form_start(form, {attr: {class: 'max-w-2xl', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+
+    <fieldset class="rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Görev</legend>
+        {{ form_row(form.title) }}
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.priority) }}
+            {{ form_row(form.dueDate) }}
+        </div>
+        {{ form_row(form.description) }}
+    </fieldset>
+
+    {{ form_rest(form) }}
+
+    <div class="mt-6 flex flex-wrap gap-3">
+        <button type="submit" class="btn btn--primary">{{ button_label }}</button>
+        <a href="{{ cancel_url }}" class="btn btn--ghost">Vazgeç</a>
+    </div>
+{{ form_end(form) }}
