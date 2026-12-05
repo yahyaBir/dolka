@@ -1,0 +1,16 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Genel bakış{% endblock %}
+
+{% block content %}
+    <h1 class="font-display text-3xl font-bold sm:text-4xl">Merhaba {{ app.user.fullName|split(' ')|first }}</h1>
+    <p class="mt-1 text-steel-500">{{ 'now'|format_datetime(pattern: "d MMMM y, EEEE", locale: 'tr') }}</p>
+
+    <div class="mt-10 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+        <p class="font-display text-xl font-semibold">Projeler ve stok burada özetlenecek</p>
+        <p class="mx-auto mt-2 max-w-md text-steel-500">Proje, görev ve stok modülleri eklendikçe geciken işler, departman yükü ve kritik stoklar bu ekranda görünecek.</p>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_user_index') }}" class="btn btn--dark mt-6">Ekibi ekle</a>
+        {% endif %}
+    </div>
+{% endblock %}
