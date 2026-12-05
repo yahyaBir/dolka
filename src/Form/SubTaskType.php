@@ -55,7 +55,7 @@ final class SubTaskType extends AbstractType
                 'required' => false,
                 'scale' => 1,
                 'html5' => true,
-                'attr' => ['min' => 0, 'step' => '0.5', 'inputmode' => 'decimal'],
+                'attr' => ['min' => 0, 'max' => 9999, 'step' => '0.5', 'inputmode' => 'decimal'],
             ])
             ->add('dueDate', DateType::class, [
                 'label' => 'Termin',
@@ -74,7 +74,7 @@ final class SubTaskType extends AbstractType
             $builder->add('position', IntegerType::class, [
                 'label' => 'Sıra',
                 'help' => 'Görev içindeki sırası (küçük olan önce).',
-                'attr' => ['min' => 0, 'inputmode' => 'numeric'],
+                'attr' => ['min' => 0, 'max' => 10000, 'inputmode' => 'numeric'],
             ]);
         }
 

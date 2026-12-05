@@ -47,12 +47,14 @@ class SubTask
 
     #[ORM\Column(type: Types::DECIMAL, precision: 6, scale: 1, nullable: true)]
     #[Assert\PositiveOrZero(message: 'Tahmini süre negatif olamaz.')]
+    #[Assert\LessThanOrEqual(9999, message: 'Tahmini süre en fazla 9999 saat olabilir.')]
     private ?string $estimatedHours = null;
 
     #[ORM\Column(type: Types::DATE_IMMUTABLE, nullable: true)]
     private ?\DateTimeImmutable $dueDate = null;
 
     #[ORM\Column]
+    #[Assert\Range(notInRangeMessage: 'Sıra {{ min }} ile {{ max }} arasında olmalı.', min: 0, max: 10000)]
     private int $position = 0;
 
     /** İlk "Başla" anı; yeniden açılınca korunur. */

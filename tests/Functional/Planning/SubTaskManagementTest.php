@@ -132,6 +132,21 @@ final class SubTaskManagementTest extends DatabaseTestCase
         self::assertSame($former->getId(), $sub->getAssignee()?->getId());
     }
 
+    public function testOutOfRangeNumbersAreRejectedBeforeReachingTheDatabase(): void
+    {
+        $sub = $this->makeSubTask($this->task, null, 'Kesim');
+        $this->client->request('GET', '/alt-gorevler/'.$sub->getId().'/duzenle');
+        $this->client->submitForm('Değişiklikleri kaydet', [
+            'sub_task[estimatedHours]' => '100000',
+            'sub_task[position]' => '99999999999',
+        ]);
+
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'en fazla 9999 saat');
+        self::assertSelectorTextContains('main', 'Sıra 0 ile 10000 arasında olmalı');
+        self::assertNull($this->reload($sub)->getEstimatedHours());
+    }
+
     // --- Sayfalar ve düğmeler ---
 
     public function testShowRendersInfoNoteAndHistory(): void
