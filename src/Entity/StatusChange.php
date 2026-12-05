@@ -34,8 +34,9 @@ class StatusChange
         private ?User $user,
         #[ORM\Column(length: 255, nullable: true)]
         private ?string $note = null,
+        ?\DateTimeImmutable $at = null,
     ) {
-        $this->createdAt = new \DateTimeImmutable();
+        $this->createdAt = $at ?? new \DateTimeImmutable();
     }
 
     public function getId(): ?int { return $this->id; }

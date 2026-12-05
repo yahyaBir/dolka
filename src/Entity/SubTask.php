@@ -69,6 +69,14 @@ class SubTask
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /**
+     * İyimser kilit: iki kişi aynı anda işlem yaparsa (çift dokunma, yönetici iptal ederken
+     * çalışanın kontrole göndermesi) ikincisi reddedilir, statü geçmişi tutarlı kalır.
+     */
+    #[ORM\Column(type: Types::INTEGER)]
+    #[ORM\Version]
+    private int $version = 1;
+
     public function __construct(Task $task)
     {
         $this->task = $task;
