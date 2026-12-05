@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Kategori ekle{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_category_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Stok kategorileri</a>
+    <h1 class="mt-1 mb-8 font-display text-3xl font-bold sm:text-4xl">Kategori ekle</h1>
+    {{ include('stock/category/_form.html.twig', {button_label: 'Kategoriyi ekle'}) }}
+{% endblock %}

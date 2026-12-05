@@ -1,0 +1,72 @@
+{# Kategori formu. attribute_usage: [alan id => değeri dolu kart sayısı] (silme uyarısı için) #}
+{% macro attribute_row(row, usage) %}
+    <li class="rounded-md border border-steel-300 bg-steel-50 p-4 sm:p-5"
+        data-collection-target="item"
+        data-controller="attribute-type"
+        data-usage="{{ usage }}"
+        data-name="{{ row.vars.value ? row.vars.value.name : '' }}">
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(row.name) }}
+            {{ form_row(row.type) }}
+        </div>
+        <div data-attribute-type-target="unit">{{ form_row(row.unit) }}</div>
+        <div data-attribute-type-target="choices">{{ form_row(row.choicesText) }}</div>
+        <div class="flex flex-wrap items-center justify-between gap-3">
+            {{ form_row(row.required) }}
+            <button type="button" class="btn btn--ghost hidden text-danger" data-collection-js data-action="collection#remove">Alanı kaldır</button>
+        </div>
+        {{ form_rest(row) }}
+    </li>
+{% endmacro %}
+
+{% set next_index = 0 %}
+{% for key in form.attributes.children|keys %}{% set next_index = max(next_index, key + 1) %}{% endfor %}
+
+{{ form_start(form, {attr: {class: 'max-w-3xl', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+
+    <fieldset class="rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Kategori</legend>
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.name) }}
+            {{ form_row(form.prefix) }}
+            {{ form_row(form.defaultUnit) }}
+            {{ form_row(form.description) }}
+        </div>
+        {% if form.active is defined %}{{ form_row(form.active) }}{% endif %}
+    </fieldset>
+
+    <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6"
+              data-controller="collection"
+              data-collection-index-value="{{ next_index }}">
+        <legend class="px-2 font-display text-lg font-semibold">Teknik alanlar</legend>
+        <p class="mb-4 text-steel-500">Bu kategorideki stok kartlarında doldurulacak özellikler. Örn. Sac için Kalınlık (sayı, mm) ve Kalite (seçim listesi).</p>
+        {{ form_errors(form.attributes) }}
+
+        <p class="rounded-md border border-dashed border-steel-300 px-4 py-6 text-center text-steel-500 {{ form.attributes|length > 0 ? 'hidden' }}" data-collection-target="empty">
+            Henüz teknik alan yok. Kartlarda yalnızca ad, birim ve miktar tutulur.
+        </p>
+
+        <ul class="space-y-4" data-collection-target="list" id="category-attributes">
+            {% for row in form.attributes %}
+                {{ _self.attribute_row(row, row.vars.value and row.vars.value.id ? attribute_usage[row.vars.value.id]|default(0) : 0) }}
+            {% endfor %}
+        </ul>
+
+        <template data-collection-target="prototype">
+            {{ _self.attribute_row(form.attributes.vars.prototype, 0) }}
+        </template>
+        {% do form.attributes.setRendered %}
+
+        <button type="button" class="btn btn--outline mt-4 hidden" data-collection-js data-action="collection#add">
+            {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Teknik alan ekle
+        </button>
+    </fieldset>
+
+    {{ form_rest(form) }}
+
+    <div class="mt-6 flex flex-wrap gap-3">
+        <button type="submit" class="btn btn--primary">{{ button_label }}</button>
+        <a href="{{ path('app_category_index') }}" class="btn btn--ghost">Vazgeç</a>
+    </div>
+{{ form_end(form) }}
