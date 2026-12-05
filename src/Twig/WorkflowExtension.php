@@ -22,4 +22,15 @@ final class WorkflowExtension
     {
         return $this->transitioner->availableTransitions($subTask);
     }
+
+    /**
+     * Panoda kartın sürüklenebileceği sütunlar (hedef statü => geçiş).
+     *
+     * @return array<string, array{transition: string, label: string, tone: string, note: bool}>
+     */
+    #[AsTwigFunction('subtask_drop_targets')]
+    public function subtaskDropTargets(SubTask $subTask): array
+    {
+        return $this->transitioner->dropTargets($subTask);
+    }
 }
