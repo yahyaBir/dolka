@@ -43,8 +43,12 @@
 
                         <div class="space-y-1">
                             <p class="px-3 pb-1 text-sm text-steel-500">Üretim</p>
-                            <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'check'}) }}İşlerim</span>
-                            <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'folder'}) }}Projeler</span>
+                            <a href="{{ path('app_my_work') }}" class="nav-link" {% if route == 'app_my_work' %}aria-current="page"{% endif %}>
+                                {{ include('_partials/icon.html.twig', {name: 'check'}) }}İşlerim
+                            </a>
+                            <a href="{{ path('app_project_index') }}" class="nav-link" {% if route starts with 'app_project_' or route starts with 'app_task_' or route starts with 'app_subtask_' %}aria-current="page"{% endif %}>
+                                {{ include('_partials/icon.html.twig', {name: 'folder'}) }}Projeler
+                            </a>
                             <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'board'}) }}Pano</span>
                         </div>
 
@@ -59,6 +63,9 @@
                                 <p class="px-3 pb-1 text-sm text-steel-500">Yönetim</p>
                                 <a href="{{ path('app_user_index') }}" class="nav-link" {% if route starts with 'app_user_' %}aria-current="page"{% endif %}>
                                     {{ include('_partials/icon.html.twig', {name: 'users'}) }}Kullanıcılar
+                                </a>
+                                <a href="{{ path('app_machine_type_index') }}" class="nav-link" {% if route starts with 'app_machine_type_' %}aria-current="page"{% endif %}>
+                                    {{ include('_partials/icon.html.twig', {name: 'gear'}) }}Makine tipleri
                                 </a>
                             </div>
                         {% endif %}
