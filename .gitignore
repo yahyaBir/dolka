@@ -18,3 +18,6 @@
 /public/assets/
 /assets/vendor/
 ###< symfony/asset-mapper ###
+
+###> playwright önizleme ekran görüntüleri ###
+/.playwright-mcp/
