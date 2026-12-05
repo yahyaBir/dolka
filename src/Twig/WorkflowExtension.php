@@ -1,0 +1,25 @@
+<?php
+
+namespace App\Twig;
+
+use App\Entity\SubTask;
+use App\Service\SubTaskTransitioner;
+use Twig\Attribute\AsTwigFunction;
+
+final class WorkflowExtension
+{
+    public function __construct(private readonly SubTaskTransitioner $transitioner)
+    {
+    }
+
+    /**
+     * Giriş yapan kullanıcının bu alt görevde yapabileceği işlemler.
+     *
+     * @return array<string, array{label: string, tone: string, note: bool}>
+     */
+    #[AsTwigFunction('subtask_transitions')]
+    public function subtaskTransitions(SubTask $subTask): array
+    {
+        return $this->transitioner->availableTransitions($subTask);
+    }
+}

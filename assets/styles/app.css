@@ -78,6 +78,27 @@
     .badge--muted { @apply bg-steel-200 text-steel-600; }
     .badge--role { @apply bg-signal-soft text-slate-ink; }
 
+    /* İş statüsü rozetleri (WorkStatus/ProjectStatus::tone()) */
+    .status { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-0.5 text-sm font-medium; }
+    .status::before { content: ""; @apply size-2 shrink-0 rounded-full bg-current; }
+    .status--todo { @apply bg-steel-200 text-steel-600; }
+    .status--progress { @apply bg-[#e4eefb] text-[#1f5fa8]; }
+    .status--hold { @apply bg-signal-soft text-[#8a6100]; }
+    .status--review { @apply bg-[#efe7fb] text-[#6b3fa8]; }
+    .status--done { @apply bg-ok-soft text-ok; }
+    .status--cancelled { @apply bg-steel-100 text-steel-500 line-through; }
+
+    /* Öncelik: yalnızca Yüksek/Acil vurgulanır */
+    .priority--high { @apply font-semibold text-[#8a6100]; }
+    .priority--urgent { @apply font-semibold text-danger; }
+
+    /* İlerleme çubuğu */
+    .progress { @apply h-2 w-full overflow-hidden rounded-full bg-steel-200; }
+    .progress__bar { @apply h-full rounded-full bg-slate-ink; }
+
+    /* Gecikmiş termin */
+    .overdue { @apply font-semibold text-danger; }
+
     /* İkaz şeridi: yalnızca giriş ekranında */
     .hazard { background: repeating-linear-gradient(-45deg, var(--color-signal) 0 14px, var(--color-slate-deep) 14px 28px); }
 

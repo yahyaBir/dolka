@@ -1,0 +1,6 @@
+{# Kullanım: {{ include('_partials/due_date.html.twig', {item: task}) }} — item: dueDate + isOverdue() olan herhangi bir nesne #}
+{% if item.dueDate %}
+    <span class="{{ item.overdue ? 'overdue' }}" {% if item.overdue %}title="Termin geçti"{% endif %}>{{ item.dueDate|date('d.m.Y') }}{% if item.overdue %} · gecikti{% endif %}</span>
+{% else %}
+    <span class="text-steel-400">—</span>
+{% endif %}
