@@ -1,2 +1,42 @@
-# dolka
-Dolka
+# Dolka Üretim Takip
+
+Dolka'nın üretim planlama (proje → görev → alt görev) ve depo/stok takip uygulaması.
+
+**Teknoloji:** Symfony 7.4 · Twig + Symfony UX (Turbo, Stimulus, Live Components) · Tailwind CSS v4 · PostgreSQL 15
+
+## Kurulum (geliştirme)
+
+```bash
+composer install
+php bin/console tailwind:build          # CSS'i üret (geliştirirken: --watch)
+# .env.local içine DATABASE_URL ve APP_SECRET yazın
+php bin/console doctrine:database:create
+php bin/console doctrine:migrations:migrate
+php bin/console app:user:create admin "Ad Soyad" --admin   # ilk yönetici
+php -S 127.0.0.1:8000 -t public bin/dev-router.php
+```
+
+## Testler
+
+Üç katman var; her faz bu üçüyle birlikte teslim edilir.
+
+| Katman | Nerede | Ne test eder | Çalıştırma |
+|---|---|---|---|
+| Birim | `tests/Unit/` | Tek bir sınıfın kuralları (veritabanı yok) | `php bin/phpunit tests/Unit` |
+| Fonksiyonel | `tests/Functional/` | HTTP istekleri, yetkiler, formlar, veritabanı | `php bin/phpunit tests/Functional` |
+| Uçtan uca (E2E) | `tests/e2e/` | Gerçek tarayıcıda masaüstü ve mobil kullanım | `npm run test:e2e` |
+
+Tüm PHP testleri: `php bin/phpunit`
+
+E2E ilk kurulum: `npm install && npx playwright install chromium`.
+E2E testleri uygulamayı `e2e` ortamında, ayrı bir veritabanıyla (`var/e2e.db`) 8020 portunda kendisi başlatır.
+Hata olursa rapor: `npm run test:e2e:report`.
+
+## Git düzeni
+
+- `main` her zaman çalışır durumdadır; doğrudan commit atılmaz.
+- Her faz/özellik ayrı dalda: `feature/phase-N-...`, `fix/...`, `chore/...`
+- Commit mesajları [Conventional Commits](https://www.conventionalcommits.org/): `feat(user): add user list and search`
+  - Türler: `feat` `fix` `refactor` `style` `test` `docs` `chore`
+  - Alanlar: `infra` `auth` `user` `ui` `project` `task` `stock` `count`
+- Faz onaylanınca `main`'e birleştirilir ve sürüm etiketi atılır (`v0.1.0`, `v0.2.0` …).
