@@ -27,6 +27,11 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         'Yönetici' => self::ROLE_ADMIN,
     ];
 
+    private const TR_TO_ASCII = [
+        'ç' => 'c', 'Ç' => 'c', 'ğ' => 'g', 'Ğ' => 'g', 'ı' => 'i', 'İ' => 'i',
+        'ö' => 'o', 'Ö' => 'o', 'ş' => 's', 'Ş' => 's', 'ü' => 'u', 'Ü' => 'u',
+    ];
+
     #[ORM\Id]
     #[ORM\GeneratedValue]
     #[ORM\Column]
@@ -74,7 +79,14 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
     public function getId(): ?int { return $this->id; }
 
     public function getUsername(): string { return $this->username; }
-    public function setUsername(string $username): static { $this->username = mb_strtolower(trim($username)); return $this; }
+
+    /** Kullanıcı adı ASCII tutulur: Türkçe harfler sadeleştirilir (Çağrı → cagri), telefon klavyesinde yazım kolaylaşır. */
+    public function setUsername(string $username): static
+    {
+        $this->username = strtolower(strtr(trim($username), self::TR_TO_ASCII));
+
+        return $this;
+    }
 
     public function getUserIdentifier(): string { return $this->username; }
 
@@ -87,7 +99,13 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
         $first = $parts[0] ?? $this->username;
         $last = count($parts) > 1 ? $parts[count($parts) - 1] : '';
 
-        return mb_strtoupper(mb_substr($first, 0, 1).mb_substr($last, 0, 1));
+        return self::trUpper(mb_substr($first, 0, 1).mb_substr($last, 0, 1));
+    }
+
+    /** Türkçe büyük harf: i → İ, ı → I (mb_strtoupper bunu dile göre yapmaz). */
+    private static function trUpper(string $s): string
+    {
+        return mb_strtoupper(strtr($s, ['i' => 'İ', 'ı' => 'I']));
     }
 
     /** @return list<string> */

@@ -28,7 +28,7 @@ final class UserType extends AbstractType
             ->add('username', TextType::class, [
                 'label' => 'Kullanıcı adı',
                 'empty_data' => '',
-                'help' => 'Girişte kullanılır. Örnek: ahmet.yilmaz',
+                'help' => 'Girişte kullanılır. Örnek: ahmet.yilmaz (Türkçe harfler otomatik sadeleşir)',
                 'attr' => ['autocapitalize' => 'off', 'autocomplete' => 'off'],
             ])
             ->add('department', EnumType::class, [
