@@ -40,15 +40,7 @@ final class SubTaskType extends AbstractType
                 'required' => false,
                 'placeholder' => 'Atanmadı',
                 'choice_label' => 'fullName',
-                // Aktif kullanıcılar + mevcut sorumlu (pasifleşmiş olsa bile)
-                'query_builder' => static function (UserRepository $r) use ($currentAssignee) {
-                    $qb = $r->createQueryBuilder('u')->andWhere('u.active = true')->orderBy('u.fullName', 'ASC');
-                    if (null !== $currentAssignee?->getId()) {
-                        $qb->orWhere('u.id = :current')->setParameter('current', $currentAssignee->getId());
-                    }
-
-                    return $qb;
-                },
+                'query_builder' => static fn (UserRepository $r) => $r->createAssignableQueryBuilder($currentAssignee),
             ])
             ->add('department', EnumType::class, [
                 'class' => Department::class,

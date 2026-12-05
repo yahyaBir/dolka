@@ -48,15 +48,7 @@ final class ProjectType extends AbstractType
                 'required' => false,
                 'placeholder' => 'Seçilmedi',
                 'choice_label' => 'fullName',
-                // Aktif kullanıcılar + mevcut sorumlu (pasifleşmiş olsa bile)
-                'query_builder' => static function (UserRepository $r) use ($currentManager) {
-                    $qb = $r->createQueryBuilder('u')->andWhere('u.active = true')->orderBy('u.fullName', 'ASC');
-                    if (null !== $currentManager?->getId()) {
-                        $qb->orWhere('u.id = :current')->setParameter('current', $currentManager->getId());
-                    }
-
-                    return $qb;
-                },
+                'query_builder' => static fn (UserRepository $r) => $r->createAssignableQueryBuilder($currentManager),
             ])
             ->add('startDate', DateType::class, [
                 'label' => 'Başlangıç',

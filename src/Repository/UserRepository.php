@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\User;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
 use Symfony\Component\Security\Core\Exception\UnsupportedUserException;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
@@ -45,6 +46,20 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         }
 
         return $qb->getQuery()->getResult();
+    }
+
+    /**
+     * Formlardaki kişi seçimi (proje sorumlusu, alt görev sorumlusu): aktif kullanıcılar
+     * + düzenlenen kayıttaki mevcut kişi (sonradan pasife alınmış olsa bile; yoksa kayıt sessizce boşalırdı).
+     */
+    public function createAssignableQueryBuilder(?User $current = null): QueryBuilder
+    {
+        $qb = $this->createQueryBuilder('u')->andWhere('u.active = true')->orderBy('u.fullName', 'ASC');
+        if (null !== $current?->getId()) {
+            $qb->orWhere('u.id = :current')->setParameter('current', $current->getId());
+        }
+
+        return $qb;
     }
 
     /**
