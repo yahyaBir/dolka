@@ -1,0 +1,69 @@
+# Alt görev statü akışı.
+#
+#   Yapılacak ──start──▶ Devam ediyor ──submit──▶ Kontrolde ──approve──▶ Tamamlandı
+#                          │      ▲                   │
+#                     hold │      │ resume            │ reject (sebep zorunlu)
+#                          ▼      │                   ▼
+#                         Beklemede              Devam ediyor
+#   Herhangi bir açık statü ──cancel──▶ İptal ──restore──▶ Yapılacak
+#   Tamamlandı ──reopen──▶ Devam ediyor
+#
+# Yetki: çalışan yalnızca kendine atanmış alt görevde start/hold/resume/submit yapabilir.
+# approve, reject, reopen, cancel, restore yalnızca yönetici.
+# Statüyü her zaman App\Service\SubTaskTransitioner üzerinden değiştirin (not, kayıt, görev statüsü orada).
+framework:
+    workflows:
+        subtask:
+            type: state_machine
+            audit_trail:
+                enabled: false
+            marking_store:
+                type: method
+                property: marking
+            supports:
+                - App\Entity\SubTask
+            initial_marking: todo
+            places:
+                - todo
+                - in_progress
+                - on_hold
+                - review
+                - done
+                - cancelled
+            transitions:
+                start:
+                    guard: "is_granted('ROLE_ADMIN') or subject.isAssignedTo(user)"
+                    from: todo
+                    to: in_progress
+                hold:
+                    guard: "is_granted('ROLE_ADMIN') or subject.isAssignedTo(user)"
+                    from: in_progress
+                    to: on_hold
+                resume:
+                    guard: "is_granted('ROLE_ADMIN') or subject.isAssignedTo(user)"
+                    from: on_hold
+                    to: in_progress
+                submit:
+                    guard: "is_granted('ROLE_ADMIN') or subject.isAssignedTo(user)"
+                    from: in_progress
+                    to: review
+                approve:
+                    guard: "is_granted('ROLE_ADMIN')"
+                    from: review
+                    to: done
+                reject:
+                    guard: "is_granted('ROLE_ADMIN')"
+                    from: review
+                    to: in_progress
+                reopen:
+                    guard: "is_granted('ROLE_ADMIN')"
+                    from: done
+                    to: in_progress
+                cancel:
+                    guard: "is_granted('ROLE_ADMIN')"
+                    from: [todo, in_progress, on_hold, review]
+                    to: cancelled
+                restore:
+                    guard: "is_granted('ROLE_ADMIN')"
+                    from: cancelled
+                    to: todo
