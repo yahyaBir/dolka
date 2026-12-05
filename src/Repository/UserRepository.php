@@ -47,10 +47,19 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
         return $qb->getQuery()->getResult();
     }
 
-    public function countActiveAdmins(): int
+    /**
+     * Verilen kullanıcı hariç aktif yönetici sayısı.
+     * Düzenlenen kullanıcı bellekte zaten değişmiş olabilir (form verisi işlendi),
+     * bu yüzden sayıma hiç katılmaz; yalnızca diğer kullanıcılar sayılır.
+     */
+    public function countOtherActiveAdmins(User $except): int
     {
-        $active = $this->findBy(['active' => true]);
+        $others = $this->createQueryBuilder('u')
+            ->andWhere('u.active = true')
+            ->andWhere('u.id != :id')
+            ->setParameter('id', $except->getId())
+            ->getQuery()->getResult();
 
-        return count(array_filter($active, static fn (User $u) => $u->isAdmin()));
+        return count(array_filter($others, static fn (User $u) => $u->isAdmin()));
     }
 }

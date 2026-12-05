@@ -65,8 +65,7 @@ final class UserController extends AbstractController
         $form = $this->createForm(UserType::class, $user);
         $form->handleRequest($request);
 
-        if ($form->isSubmitted() && $wasActiveAdmin && (!$user->isAdmin() || !$user->isActive()) && 0 === $this->users->countActiveAdmins()) {
-            // Not: form verisi işlendiği için bu kullanıcı sayıma artık yönetici olarak girmiyor; sayı = diğer aktif yöneticiler.
+        if ($form->isSubmitted() && $wasActiveAdmin && (!$user->isAdmin() || !$user->isActive()) && 0 === $this->users->countOtherActiveAdmins($user)) {
             $form->addError(new FormError('Sistemde en az bir aktif yönetici kalmalı. Önce başka bir yönetici ekleyin.'));
         }
 
