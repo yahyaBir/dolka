@@ -36,8 +36,11 @@ final class ProjectController extends AbstractController
             $status = 'open';
         }
 
+        $list = $projects->search($q ?: null, $status);
+
         return $this->render('project/index.html.twig', [
-            'projects' => $projects->search($q ?: null, $status),
+            'projects' => $list,
+            'progress' => $projects->progressFor($list),
             'q' => $q,
             'status' => $status,
             'statuses' => ProjectStatus::cases(),
@@ -65,7 +68,7 @@ final class ProjectController extends AbstractController
     }
 
     #[Route('/{code}', name: 'app_project_show', requirements: ['code' => self::CODE], methods: ['GET'])]
-    public function show(#[MapEntity(mapping: ['code' => 'code'])] Project $project): Response
+    public function show(#[MapEntity(expr: 'repository.findOneWithTree(code)', message: 'Proje bulunamadı.')] Project $project): Response
     {
         return $this->render('project/show.html.twig', ['project' => $project]);
     }

@@ -3,7 +3,9 @@
 namespace App\Repository;
 
 use App\Entity\Project;
+use App\Entity\SubTask;
 use App\Enum\ProjectStatus;
+use App\Enum\WorkStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -23,6 +25,60 @@ class ProjectRepository extends ServiceEntityRepository
      *
      * @return Project[]
      */
+    /**
+     * Projelerin ilerleme yüzdeleri tek sorguda (Project::getProgress ile aynı kural:
+     * iptal edilenler sayılmaz, alt görev yoksa %0). Liste sayfasında satır başına sorguyu önler.
+     *
+     * @param Project[] $projects
+     *
+     * @return array<int, int> proje id => yüzde
+     */
+    public function progressFor(array $projects): array
+    {
+        $ids = array_map(static fn (Project $p) => $p->getId(), $projects);
+        if ([] === $ids) {
+            return [];
+        }
+
+        $rows = $this->getEntityManager()->createQueryBuilder()
+            ->select('IDENTITY(t.project) AS projectId')
+            ->addSelect('COUNT(s.id) AS total')
+            ->addSelect('SUM(CASE WHEN s.status = :done THEN 1 ELSE 0 END) AS done')
+            ->from(SubTask::class, 's')
+            ->join('s.task', 't')
+            ->andWhere('t.project IN (:ids)')
+            ->andWhere('s.status <> :cancelled')
+            ->groupBy('t.project')
+            ->setParameter('ids', $ids)
+            ->setParameter('done', WorkStatus::Done->value)
+            ->setParameter('cancelled', WorkStatus::Cancelled->value)
+            ->getQuery()->getArrayResult();
+
+        $progress = array_fill_keys($ids, 0);
+        foreach ($rows as $row) {
+            $progress[(int) $row['projectId']] = (int) floor((int) $row['done'] * 100 / (int) $row['total']);
+        }
+
+        return $progress;
+    }
+
+    /** Proje sayfası için: görevler, alt görevler ve sorumlular tek sorguda. */
+    public function findOneWithTree(string $code): ?Project
+    {
+        return $this->createQueryBuilder('p')
+            ->leftJoin('p.machineType', 'm')->addSelect('m')
+            ->leftJoin('p.manager', 'mg')->addSelect('mg')
+            ->leftJoin('p.tasks', 't')->addSelect('t')
+            ->leftJoin('t.subTasks', 's')->addSelect('s')
+            ->leftJoin('s.assignee', 'a')->addSelect('a')
+            ->andWhere('p.code = :code')
+            ->setParameter('code', $code)
+            ->orderBy('t.number', 'ASC')
+            ->addOrderBy('s.position', 'ASC')
+            ->addOrderBy('s.id', 'ASC')
+            ->getQuery()->getOneOrNullResult();
+    }
+
     public function search(?string $q, string $status = 'open'): array
     {
         $qb = $this->createQueryBuilder('p')

@@ -75,7 +75,7 @@
                             </td>
                             <td class="text-steel-600">{{ project.machineType ? project.machineType.name : '—' }}</td>
                             <td class="whitespace-nowrap">{{ include('_partials/due_date.html.twig', {item: project}) }}</td>
-                            <td>{{ include('_partials/progress.html.twig', {value: project.progress}) }}</td>
+                            <td>{{ include('_partials/progress.html.twig', {value: progress[project.id] ?? 0}) }}</td>
                             <td>{{ include('_partials/status.html.twig', {status: project.status}) }}</td>
                         </tr>
                     {% endfor %}
@@ -98,7 +98,7 @@
                         </span>
                         <span class="mt-2 flex items-center gap-4 text-sm">
                             <span class="shrink-0">{{ include('_partials/due_date.html.twig', {item: project}) }}</span>
-                            <span class="flex-1">{{ include('_partials/progress.html.twig', {value: project.progress}) }}</span>
+                            <span class="flex-1">{{ include('_partials/progress.html.twig', {value: progress[project.id] ?? 0}) }}</span>
                         </span>
                     </a>
                 </li>
