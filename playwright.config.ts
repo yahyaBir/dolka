@@ -19,6 +19,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1, // tek SQLite dosyası paylaşılıyor
   retries: process.env.CI ? 1 : 0,
+  expect: { timeout: 10_000 },
   reporter: [['list'], ['html', { open: 'never' }]],
   use: {
     baseURL: `http://127.0.0.1:${PORT}`,

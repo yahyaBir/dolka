@@ -12,6 +12,7 @@ export default function globalSetup(): void {
 
   run('doctrine:schema:drop', '--force', '--full-database');
   run('doctrine:schema:create');
+  run('cache:warmup'); // ilk isteklerin yavaşlığından kaynaklı zaman aşımlarını önler
   for (const u of Object.values(USERS)) {
     run('app:user:create', u.username, u.fullName, '--password', u.password, ...(u.admin ? ['--admin'] : []));
   }
