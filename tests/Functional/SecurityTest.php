@@ -67,6 +67,39 @@ final class SecurityTest extends DatabaseTestCase
         self::assertSelectorTextContains('.form-alert', 'Bu hesap pasif');
     }
 
+    public function testDeactivatedUserIsLoggedOutOnNextRequest(): void
+    {
+        $user = $this->makeUser('usta');
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/');
+        self::assertResponseIsSuccessful();
+
+        $this->em->getConnection()->executeStatement('UPDATE app_user SET active = ? WHERE id = ?', [0, $user->getId()]);
+        $this->client->request('GET', '/islerim');
+        self::assertResponseRedirects('/giris', message: 'Pasife alınan kullanıcının oturumu kapanmalı');
+    }
+
+    public function testRoleChangeEndsSession(): void
+    {
+        $user = $this->makeUser('usta');
+        $this->client->loginUser($user);
+        $this->client->request('GET', '/'); // ilk istek testin EntityManager'ını kullanır; sonrakiler taze çekirdekle
+        self::assertResponseIsSuccessful();
+
+        $this->em->getConnection()->executeStatement('UPDATE app_user SET roles = ? WHERE id = ?', ['["ROLE_ADMIN"]', $user->getId()]);
+        $this->client->request('GET', '/');
+        self::assertResponseRedirects('/giris');
+    }
+
+    public function testUnchangedUserStaysLoggedIn(): void
+    {
+        $this->client->loginUser($this->makeUser('usta'));
+        foreach (['/', '/islerim', '/projeler'] as $url) {
+            $this->client->request('GET', $url);
+            self::assertResponseIsSuccessful($url);
+        }
+    }
+
     public function testLoginWithoutCsrfTokenIsRejected(): void
     {
         $this->makeUser('usta');
