@@ -16,7 +16,7 @@
 
         {% for status, items in groups %}
             <section class="mt-8" aria-labelledby="section-{{ status }}">
-                <h2 id="section-{{ status }}" class="flex items-center gap-2 font-display text-xl font-semibold text-slate-ink">
+                <h2 id="section-{{ status }}" class="flex items-center gap-2 font-display text-xl font-semibold text-ink">
                     {{ sections[status] }}
                     <span class="rounded-full bg-steel-200 px-2 text-sm font-medium normal-case tracking-normal text-steel-600">{{ items|length }}</span>
                 </h2>
