@@ -28,9 +28,9 @@ class Task
     #[ORM\JoinColumn(nullable: false, onDelete: 'CASCADE')]
     private Project $project;
 
-    /** Proje içindeki sıra numarası (#1, #2…). */
+    /** Proje içindeki sıra numarası (#1, #2…). Kayıt sırasında TaskNumberListener atar. */
     #[ORM\Column]
-    private int $number;
+    private ?int $number = null;
 
     #[ORM\Column(length: 150)]
     #[Assert\NotBlank(message: 'Görev başlığı boş olamaz.')]
@@ -64,7 +64,6 @@ class Task
     public function __construct(Project $project, User $createdBy)
     {
         $this->project = $project;
-        $this->number = $project->nextTaskNumber();
         $this->createdBy = $createdBy;
         $this->createdAt = new \DateTimeImmutable();
         $this->subTasks = new ArrayCollection();
@@ -73,7 +72,16 @@ class Task
 
     public function getId(): ?int { return $this->id; }
     public function getProject(): Project { return $this->project; }
-    public function getNumber(): int { return $this->number; }
+    public function getNumber(): ?int { return $this->number; }
+
+    /** Numara yalnızca bir kez atanır. */
+    public function assignNumber(int $number): void
+    {
+        if (null !== $this->number) {
+            throw new \LogicException('Görev numarası zaten atanmış.');
+        }
+        $this->number = $number;
+    }
 
     /** Örn. "PRJ-2026-003 #4" */
     public function getKey(): string { return $this->project->getCode().' #'.$this->number; }

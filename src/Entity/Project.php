@@ -61,10 +61,6 @@ class Project
     #[ORM\Column(length: 20, enumType: ProjectStatus::class)]
     private ProjectStatus $status = ProjectStatus::Planning;
 
-    /** Görevlere proje içinde sıra numarası vermek için sayaç (#1, #2…). */
-    #[ORM\Column]
-    private int $taskCounter = 0;
-
     #[ORM\ManyToOne]
     #[ORM\JoinColumn(nullable: false)]
     private User $createdBy;
@@ -98,11 +94,6 @@ class Project
         $this->codeYear = $year;
         $this->codeSequence = $sequence;
         $this->code = self::formatCode($year, $sequence);
-    }
-
-    public function nextTaskNumber(): int
-    {
-        return ++$this->taskCounter;
     }
 
     public function getId(): ?int { return $this->id; }

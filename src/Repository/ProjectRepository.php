@@ -18,15 +18,6 @@ class ProjectRepository extends ServiceEntityRepository
         parent::__construct($registry, Project::class);
     }
 
-    public function maxSequenceForYear(int $year): int
-    {
-        return (int) $this->createQueryBuilder('p')
-            ->select('MAX(p.codeSequence)')
-            ->andWhere('p.codeYear = :year')
-            ->setParameter('year', $year)
-            ->getQuery()->getSingleScalarResult();
-    }
-
     /**
      * Proje listesi. $status: bir ProjectStatus değeri, 'open' (devam edenler, varsayılan) veya 'all'.
      *

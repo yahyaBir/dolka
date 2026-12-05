@@ -35,17 +35,19 @@ final class ProjectTaskTest extends TestCase
         $p->assignCode(2026, 4);
     }
 
-    public function testTasksAreNumberedPerProject(): void
+    public function testTaskNumberIsAssignedOnceAndUsedInKey(): void
     {
         $p = $this->project();
         $p->assignCode(2026, 1);
-        $t1 = new Task($p, new User());
-        $t2 = new Task($p, new User());
+        $task = new Task($p, new User());
+        self::assertNull($task->getNumber(), 'Numara kayıt sırasında verilir');
+        self::assertCount(1, $p->getTasks());
 
-        self::assertSame(1, $t1->getNumber());
-        self::assertSame(2, $t2->getNumber());
-        self::assertSame('PRJ-2026-001 #2', $t2->getKey());
-        self::assertCount(2, $p->getTasks());
+        $task->assignNumber(2);
+        self::assertSame('PRJ-2026-001 #2', $task->getKey());
+
+        $this->expectException(\LogicException::class);
+        $task->assignNumber(3);
     }
 
     public function testSubTasksGetIncreasingPositions(): void
