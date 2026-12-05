@@ -35,7 +35,7 @@
                 {{ include('_partials/icon.html.twig', {name: 'search', class: 'pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-steel-400'}) }}
                 <input type="search" name="q" value="{{ q }}" placeholder="Kod, ad, parça no veya marka" class="input pl-10">
             </label>
-            <label class="min-w-44 flex-[1_1_11rem]">
+            <label class="min-w-36 flex-[1_1_9rem]">
                 <span class="sr-only">Kategori</span>
                 <select name="kategori" class="input input--select" onchange="this.form.requestSubmit()">
                     <option value="">Tüm kategoriler</option>
@@ -44,7 +44,7 @@
                     {% endfor %}
                 </select>
             </label>
-            <label class="min-w-44 flex-[1_1_11rem]">
+            <label class="min-w-36 flex-[1_1_9rem]">
                 <span class="sr-only">Marka</span>
                 <select name="marka" class="input input--select" onchange="this.form.requestSubmit()">
                     <option value="">Tüm markalar</option>
@@ -53,7 +53,7 @@
                     {% endfor %}
                 </select>
             </label>
-            <label class="min-w-40 flex-[1_1_10rem]">
+            <label class="min-w-36 flex-[1_1_9rem]">
                 <span class="sr-only">Durum</span>
                 <select name="durum" class="input input--select" onchange="this.form.requestSubmit()">
                     <option value="active" {{ status == 'active' ? 'selected' }}>Aktif kartlar</option>

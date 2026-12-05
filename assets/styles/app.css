@@ -59,6 +59,7 @@
     .field--error .input { @apply border-danger; }
     .form-alert { @apply mb-6 rounded-md border-l-4 border-danger bg-danger-soft px-4 py-3 text-sm font-medium text-danger; }
     .input { @apply block w-full rounded-md border border-steel-300 bg-white px-3 min-h-11 text-base text-ink placeholder:text-steel-400 focus:border-brand focus:outline-none focus:ring-2 focus:ring-brand/30; }
+    .input:disabled { @apply cursor-not-allowed border-steel-200 bg-steel-100 text-steel-500; }
     .input--area { @apply py-2.5 min-h-28; }
     .input--select { @apply pr-9 appearance-none bg-no-repeat; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='%236b7a86'%3E%3Cpath d='M5.3 7.3a1 1 0 0 1 1.4 0L10 10.6l3.3-3.3a1 1 0 1 1 1.4 1.4l-4 4a1 1 0 0 1-1.4 0l-4-4a1 1 0 0 1 0-1.4z'/%3E%3C/svg%3E"); background-position: right 0.6rem center; background-size: 1.25rem; }
     .field-pair { @apply grid gap-x-5 sm:grid-cols-2; }
