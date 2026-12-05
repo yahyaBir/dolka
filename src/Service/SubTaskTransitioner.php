@@ -9,6 +9,7 @@ use App\Enum\ProjectStatus;
 use App\Enum\WorkStatus;
 use App\Exception\TransitionNotAllowedException;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Psr\Clock\ClockInterface;
 use Symfony\Component\DependencyInjection\Attribute\Target;
 use Symfony\Component\Workflow\WorkflowInterface;
@@ -52,6 +53,10 @@ final class SubTaskTransitioner
      */
     public function availableTransitions(SubTask $subTask): array
     {
+        if (!$subTask->getProject()->getStatus()->isOpen()) {
+            return [];
+        }
+
         $enabled = array_map(static fn ($t) => $t->getName(), $this->workflow->getEnabledTransitions($subTask));
 
         return array_filter(self::TRANSITIONS, static fn (string $name) => in_array($name, $enabled, true), ARRAY_FILTER_USE_KEY);
@@ -73,6 +78,14 @@ final class SubTaskTransitioner
 
         $note = null !== $note ? trim($note) : null;
         $note = '' === $note ? null : $note;
+
+        $projectStatus = $subTask->getProject()->getStatus();
+        if (!$projectStatus->isOpen()) {
+            throw new TransitionNotAllowedException(sprintf(
+                'Proje "%s" durumunda olduğu için işlem yapılamaz. Gerekirse yönetici projeyi yeniden açabilir.',
+                $projectStatus->label(),
+            ));
+        }
 
         if (!$this->workflow->can($subTask, $transition)) {
             throw new TransitionNotAllowedException(sprintf(
@@ -100,7 +113,7 @@ final class SubTaskTransitioner
         $subTask->markCompleted(WorkStatus::Done === $to ? $now : null);
         $subTask->setStatusNote(in_array($to, [WorkStatus::OnHold, WorkStatus::InProgress], true) && self::requiresNote($transition) ? $note : null);
 
-        $this->em->persist(new StatusChange($subTask, $from, $to, $transition, $user, $note));
+        $this->em->persist(new StatusChange($subTask, $from, $to, $transition, $user, $note, $now));
 
         $this->taskStatus->refresh($subTask->getTask());
 
@@ -110,6 +123,10 @@ final class SubTaskTransitioner
             $project->setStatus(ProjectStatus::InProduction);
         }
 
-        $this->em->flush();
+        try {
+            $this->em->flush();
+        } catch (OptimisticLockException) {
+            throw new TransitionNotAllowedException('Bu alt görev siz işlem yaparken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.');
+        }
     }
 }

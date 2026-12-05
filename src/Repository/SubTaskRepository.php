@@ -4,6 +4,7 @@ namespace App\Repository;
 
 use App\Entity\SubTask;
 use App\Entity\User;
+use App\Enum\ProjectStatus;
 use App\Enum\WorkStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
@@ -27,6 +28,16 @@ class SubTaskRepository extends ServiceEntityRepository
             ->join('t.project', 'p')->addSelect('p');
     }
 
+    /** Yalnızca devam eden (tamamlanmamış / iptal edilmemiş) projelerin işleri. */
+    private function inOpenProjects(QueryBuilder $qb): QueryBuilder
+    {
+        return $qb->andWhere('p.status IN (:openProjects)')
+            ->setParameter('openProjects', array_values(array_map(
+                static fn (ProjectStatus $s) => $s->value,
+                array_filter(ProjectStatus::cases(), static fn (ProjectStatus $s) => $s->isOpen()),
+            )));
+    }
+
     /**
      * Çalışanın açık (bitmemiş, iptal edilmemiş) alt görevleri; termini yakın olan önce.
      *
@@ -34,7 +45,7 @@ class SubTaskRepository extends ServiceEntityRepository
      */
     public function findOpenForAssignee(User $user): array
     {
-        return $this->withContext()
+        return $this->inOpenProjects($this->withContext())
             ->andWhere('s.assignee = :user')
             ->andWhere('s.status NOT IN (:closed)')
             ->setParameter('user', $user)
@@ -66,7 +77,7 @@ class SubTaskRepository extends ServiceEntityRepository
     /** @return SubTask[] Yöneticinin onayını bekleyenler (en eski önce). */
     public function findInReview(): array
     {
-        return $this->withContext()
+        return $this->inOpenProjects($this->withContext())
             ->leftJoin('s.assignee', 'u')->addSelect('u')
             ->andWhere('s.status = :review')
             ->setParameter('review', WorkStatus::Review->value)
@@ -77,7 +88,7 @@ class SubTaskRepository extends ServiceEntityRepository
     /** @return SubTask[] Termini geçmiş açık alt görevler. */
     public function findOverdue(\DateTimeImmutable $today): array
     {
-        return $this->withContext()
+        return $this->inOpenProjects($this->withContext())
             ->leftJoin('s.assignee', 'u')->addSelect('u')
             ->andWhere('s.dueDate < :today')
             ->andWhere('s.status NOT IN (:closed)')
