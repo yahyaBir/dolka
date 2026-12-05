@@ -1,0 +1,112 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project ? project.code ~ ' · Pano' : 'Pano' }}{% endblock %}
+{% block main_class %}max-w-none{% endblock %}
+
+{% block content %}
+    <header class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            {% if project %}
+                <nav aria-label="Konum" class="text-sm text-steel-500">
+                    <a href="{{ path('app_project_index') }}" class="hover:text-ink hover:underline">Projeler</a>
+                    <span aria-hidden="true">›</span>
+                    <a href="{{ path('app_project_show', {code: project.code}) }}" class="font-mono hover:text-ink hover:underline">{{ project.code }}</a>
+                </nav>
+                <h1 class="font-display text-3xl font-bold sm:text-4xl">{{ project.name }}</h1>
+            {% else %}
+                <h1 class="font-display text-3xl font-bold sm:text-4xl">Pano</h1>
+            {% endif %}
+            <p class="mt-1 text-steel-500">
+                Kartı sürükleyerek işin durumunu değiştirin. Yalnızca size açık sütunlara bırakabilirsiniz.
+            </p>
+        </div>
+        {% if project %}
+            <a href="{{ path('app_project_show', {code: project.code}) }}" class="btn btn--outline">Liste görünümü</a>
+        {% endif %}
+    </header>
+
+    <form method="get" class="mt-6 flex flex-wrap items-end gap-3" data-board-filters>
+        {% if not project %}
+            <div class="w-full sm:w-64">
+                <label class="field__label" for="f-proje">Proje</label>
+                <select id="f-proje" name="proje" class="input input--select">
+                    <option value="">Tüm açık projeler</option>
+                    {% for p in projects %}
+                        <option value="{{ p.code }}" {{ selectedProject and selectedProject.id == p.id ? 'selected' }}>{{ p.code }} · {{ p.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+        {% endif %}
+        <div class="w-full sm:w-52">
+            <label class="field__label" for="f-departman">Departman</label>
+            <select id="f-departman" name="departman" class="input input--select">
+                <option value="">Tümü</option>
+                {% for d in departments %}
+                    <option value="{{ d.value }}" {{ selectedDepartment == d ? 'selected' }}>{{ d.label }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="w-full sm:w-52">
+            <label class="field__label" for="f-kisi">Kişi</label>
+            <select id="f-kisi" name="kisi" class="input input--select">
+                <option value="">Herkes</option>
+                <option value="ben" {{ selectedPerson == 'ben' ? 'selected' }}>Benim işlerim</option>
+                {% for u in people %}
+                    <option value="{{ u.id }}" {{ selectedPerson == u.id ~ '' ? 'selected' }}>{{ u.fullName }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button class="btn btn--outline">Filtrele</button>
+        {% if filtered %}
+            <a href="{{ project ? path('app_project_board', {code: project.code}) : path('app_board') }}" class="btn btn--ghost">Filtreyi temizle</a>
+        {% endif %}
+    </form>
+
+    {% if cardCount == 0 %}
+        <div class="mt-8 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center" data-empty-state>
+            <p class="font-display text-xl font-semibold">{{ filtered ? 'Bu filtreyle eşleşen iş yok' : 'Panoda gösterilecek iş yok' }}</p>
+            <p class="mx-auto mt-2 max-w-md text-steel-500">
+                {% if filtered %}
+                    Filtreyi değiştirin veya temizleyin.
+                {% elseif project %}
+                    Bu projeye alt görev eklendiğinde kartlar burada görünür.
+                {% else %}
+                    Devam eden projelerin alt görevleri burada sütunlara dağılır.
+                {% endif %}
+            </p>
+        </div>
+    {% else %}
+        <div class="board mt-6" data-controller="board">
+            {% for status, cards in columns %}
+                {% set column = statuses[status] %}
+                <section class="board__column" data-board-target="column" data-status="{{ status }}" aria-labelledby="col-{{ status }}">
+                    <h2 id="col-{{ status }}" class="board__heading">
+                        <span class="status status--{{ column.tone }}">{{ column.label }}</span>
+                        <span class="text-sm font-medium text-steel-500" data-count>{{ cards|length }}</span>
+                    </h2>
+                    {% if status == 'done' %}
+                        <p class="px-1 text-xs text-steel-500">Son {{ doneDays }} gün</p>
+                    {% endif %}
+                    <ul class="board__list" data-board-target="list" data-status="{{ status }}">
+                        {% for subtask in cards %}
+                            {{ include('board/_card.html.twig', {subtask: subtask, show_project: project is null}) }}
+                        {% endfor %}
+                    </ul>
+                </section>
+            {% endfor %}
+
+            <dialog class="board__dialog" data-board-target="dialog" aria-labelledby="board-dialog-title">
+                <form method="dialog" data-action="submit->board#confirmNote">
+                    <h2 id="board-dialog-title" class="font-display text-xl font-semibold" data-board-target="dialogTitle"></h2>
+                    <p class="mt-1 text-sm text-steel-500" data-board-target="dialogSubject"></p>
+                    <label class="field__label mt-4" for="board-note">Sebep</label>
+                    <textarea id="board-note" class="input input--area min-h-24" maxlength="255" required data-board-target="note"></textarea>
+                    <div class="mt-4 flex justify-end gap-2">
+                        <button type="button" class="btn btn--ghost" data-action="board#cancelNote">Vazgeç</button>
+                        <button class="btn btn--primary" data-board-target="dialogConfirm">Kaydet</button>
+                    </div>
+                </form>
+            </dialog>
+        </div>
+    {% endif %}
+{% endblock %}

@@ -2,8 +2,10 @@
 
 namespace App\Repository;
 
+use App\Entity\Project;
 use App\Entity\SubTask;
 use App\Entity\User;
+use App\Enum\Department;
 use App\Enum\ProjectStatus;
 use App\Enum\WorkStatus;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
@@ -72,6 +74,44 @@ class SubTaskRepository extends ServiceEntityRepository
             ->orderBy('s.completedAt', 'DESC')
             ->setMaxResults($limit)
             ->getQuery()->getResult();
+    }
+
+    /**
+     * Pano kartları: açık alt görevler + $doneSince'ten beri tamamlananlar (iptaller hariç).
+     * $project verilirse yalnızca o proje (durumu ne olursa olsun); verilmezse devam eden tüm projeler.
+     * Sıralama panoda yapılır (öncelik ağırlığı PHP'de).
+     *
+     * @return SubTask[]
+     */
+    public function findForBoard(
+        \DateTimeImmutable $doneSince,
+        ?Project $project = null,
+        ?Department $department = null,
+        ?User $assignee = null,
+    ): array {
+        $qb = $this->withContext()
+            ->leftJoin('s.assignee', 'u')->addSelect('u')
+            ->andWhere('s.status IN (:open) OR (s.status = :done AND s.completedAt >= :doneSince)')
+            ->setParameter('open', array_values(array_map(
+                static fn (WorkStatus $s) => $s->value,
+                array_filter(WorkStatus::cases(), static fn (WorkStatus $s) => $s->isOpen()),
+            )))
+            ->setParameter('done', WorkStatus::Done->value)
+            ->setParameter('doneSince', $doneSince, Types::DATETIME_IMMUTABLE);
+
+        if (null !== $project) {
+            $qb->andWhere('t.project = :project')->setParameter('project', $project);
+        } else {
+            $this->inOpenProjects($qb);
+        }
+        if (null !== $department) {
+            $qb->andWhere('s.department = :department')->setParameter('department', $department->value);
+        }
+        if (null !== $assignee) {
+            $qb->andWhere('s.assignee = :assignee')->setParameter('assignee', $assignee);
+        }
+
+        return $qb->orderBy('s.id', 'ASC')->getQuery()->getResult();
     }
 
     /** @return SubTask[] Yöneticinin onayını bekleyenler (en eski önce). */

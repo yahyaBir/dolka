@@ -109,6 +109,22 @@
     /* İkaz şeridi: yalnızca giriş ekranında */
     .hazard { background: repeating-linear-gradient(-45deg, var(--color-brand) 0 14px, var(--color-ink-deep) 14px 28px); }
 
+    /* Kanban panosu: telefonda yatay kaydırılan sütunlar, geniş ekranda 5 sütun yan yana */
+    .board { @apply -mx-4 flex snap-x snap-mandatory gap-3 overflow-x-auto px-4 pb-4 sm:mx-0 sm:px-0 xl:grid xl:grid-cols-5 xl:overflow-visible; }
+    .board__column { @apply flex w-[82vw] shrink-0 snap-start flex-col rounded-md bg-steel-200/70 p-2 transition-colors sm:w-72 xl:w-auto; }
+    .board__heading { @apply flex items-center justify-between gap-2 px-1 py-1; }
+    .board__list { @apply mt-2 flex min-h-32 flex-1 flex-col gap-2; }
+    .board__column--allowed { @apply bg-brand-soft outline-2 outline-dashed outline-brand; }
+    .board__column--blocked { @apply opacity-45; }
+    .board-card { @apply list-none rounded-md border border-steel-300 bg-white p-3 shadow-sm; }
+    .board-card--movable { @apply cursor-grab active:cursor-grabbing; }
+    .board-card--locked { @apply bg-steel-50; }
+    .board-card--overdue { @apply border-l-4 border-l-danger; }
+    .board-card--ghost { @apply border-dashed border-brand bg-brand-soft opacity-60; }
+    .board-card--drag { @apply rotate-2 shadow-lg; }
+    .board-card--pending { @apply pointer-events-none opacity-60; }
+    .board__dialog { @apply m-auto w-[min(28rem,calc(100vw-2rem))] rounded-lg border border-steel-300 bg-white p-6 text-ink shadow-xl backdrop:bg-ink/50; }
+
     /* Yan menü bağlantıları */
     .nav-link { @apply relative flex min-h-11 items-center gap-3 rounded-md px-3 font-medium text-steel-300 transition-colors hover:bg-white/5 hover:text-white; }
     .nav-link svg { @apply size-5 shrink-0; }
