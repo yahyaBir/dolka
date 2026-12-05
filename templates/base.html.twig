@@ -56,7 +56,20 @@
 
                         <div class="space-y-1">
                             <p class="px-3 pb-1 text-sm text-steel-500">Depo</p>
-                            <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'box'}) }}Stok kartları</span>
+                            <a href="{{ path('app_stock_index') }}" class="nav-link" {% if route starts with 'app_stock_' %}aria-current="page"{% endif %}>
+                                {{ include('_partials/icon.html.twig', {name: 'box'}) }}Stok kartları
+                            </a>
+                            {% if is_granted('ROLE_DEPO') %}
+                                <a href="{{ path('app_category_index') }}" class="nav-link" {% if route starts with 'app_category_' %}aria-current="page"{% endif %}>
+                                    {{ include('_partials/icon.html.twig', {name: 'layers'}) }}Kategoriler
+                                </a>
+                                <a href="{{ path('app_brand_index') }}" class="nav-link" {% if route starts with 'app_brand_' %}aria-current="page"{% endif %}>
+                                    {{ include('_partials/icon.html.twig', {name: 'tag'}) }}Markalar
+                                </a>
+                                <a href="{{ path('app_supplier_index') }}" class="nav-link" {% if route starts with 'app_supplier_' %}aria-current="page"{% endif %}>
+                                    {{ include('_partials/icon.html.twig', {name: 'truck'}) }}Tedarikçiler
+                                </a>
+                            {% endif %}
                             <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'clipboard'}) }}Sayım</span>
                         </div>
 
