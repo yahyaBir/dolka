@@ -107,6 +107,18 @@ final class StockModelTest extends TestCase
         self::assertNull($item->getPriceUpdatedAt());
     }
 
+    public function testSamePriceFromDatabaseWithoutTrailingZerosKeepsDate(): void
+    {
+        $item = new StockItem(new Category('Mil', 'MIL'), new User());
+        $t1 = new \DateTimeImmutable('2026-12-01');
+        $item->setPrice('100', Currency::Try, $t1);
+        // SQLite "100.00" yerine "100" döndürür
+        (new \ReflectionProperty(StockItem::class, 'unitPrice'))->setValue($item, '100');
+
+        $item->setPrice('100.00', Currency::Try, new \DateTimeImmutable('2026-12-05'));
+        self::assertEquals($t1, $item->getPriceUpdatedAt());
+    }
+
     public function testUnitFraction(): void
     {
         self::assertFalse(Unit::Piece->allowsFraction());

@@ -211,7 +211,7 @@ class StockItem
     public function setPrice(?string $unitPrice, Currency $currency, \DateTimeImmutable $now): static
     {
         $unitPrice = null === $unitPrice || '' === $unitPrice ? null : bcadd($unitPrice, '0', 2);
-        if ($unitPrice !== $this->unitPrice || $currency !== $this->currency) {
+        if ($unitPrice !== $this->getUnitPrice() || $currency !== $this->currency) {
             $this->priceUpdatedAt = null === $unitPrice ? null : $now;
         }
         $this->unitPrice = $unitPrice;
