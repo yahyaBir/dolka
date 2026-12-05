@@ -5,6 +5,7 @@ namespace App\Tests\Functional\Planning;
 use App\Entity\Project;
 use App\Entity\User;
 use App\Enum\ProjectStatus;
+use App\Enum\WorkStatus;
 use App\Tests\Support\DatabaseTestCase;
 
 /** Yöneticinin proje listeleme, ekleme ve düzenleme akışları. */
@@ -139,6 +140,28 @@ final class ProjectManagementTest extends DatabaseTestCase
         $project = $this->reload($project);
         self::assertSame('Yeni ad', $project->getName());
         self::assertSame(ProjectStatus::OnHold, $project->getStatus());
+    }
+
+    public function testCannotCompleteProjectWithOpenWork(): void
+    {
+        $project = $this->makeProject($this->admin, status: ProjectStatus::InProduction);
+        $task = $this->makeTask($project);
+        $this->makeSubTask($task, title: 'Bitti', status: WorkStatus::Done);
+        $this->makeSubTask($task, title: 'İptal', status: WorkStatus::Cancelled);
+        $open = $this->makeSubTask($task, title: 'Açık', status: WorkStatus::Review);
+        $edit = '/projeler/'.$project->getCode().'/duzenle';
+
+        $this->client->request('GET', $edit);
+        $this->client->submitForm('Değişiklikleri kaydet', ['project[status]' => ProjectStatus::Completed->value]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Bitmemiş 1 alt görev varken proje tamamlanamaz');
+        self::assertSame(ProjectStatus::InProduction, $this->reload($project)->getStatus());
+
+        // İş bitince tamamlanabilir.
+        $this->em->getConnection()->executeStatement('UPDATE sub_task SET status = ? WHERE id = ?', [WorkStatus::Done->value, $open->getId()]);
+        $this->client->request('GET', $edit);
+        $this->client->submitForm('Değişiklikleri kaydet', ['project[status]' => ProjectStatus::Completed->value]);
+        self::assertResponseRedirects('/projeler/'.$project->getCode());
     }
 
     public function testEditWithInvalidDataReturns422(): void

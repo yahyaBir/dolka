@@ -10,6 +10,7 @@ use Doctrine\Common\Collections\Collection;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Component\Validator\Constraints as Assert;
+use Symfony\Component\Validator\Context\ExecutionContextInterface;
 
 /** Bir müşteri siparişi / makine. Kod: PRJ-2026-003 (yıl + yıl içi sıra). */
 #[ORM\Entity(repositoryClass: ProjectRepository::class)]
@@ -172,6 +173,23 @@ class Project
         $done = count(array_filter($active, static fn (SubTask $s) => WorkStatus::Done === $s->getStatus()));
 
         return (int) floor($done * 100 / count($active));
+    }
+
+    /** Henüz bitmemiş (tamamlanmamış, iptal edilmemiş) alt görev sayısı. */
+    public function countOpenSubTasks(): int
+    {
+        return count(array_filter($this->getActiveSubTasks(), static fn (SubTask $s) => WorkStatus::Done !== $s->getStatus()));
+    }
+
+    #[Assert\Callback]
+    public function validateCompletion(ExecutionContextInterface $context): void
+    {
+        if (ProjectStatus::Completed === $this->status && 0 < $open = $this->countOpenSubTasks()) {
+            $context->buildViolation('Bitmemiş {{ count }} alt görev varken proje tamamlanamaz. Önce bu işleri bitirin veya iptal edin.')
+                ->setParameter('{{ count }}', (string) $open)
+                ->atPath('status')
+                ->addViolation();
+        }
     }
 
     public function isOverdue(?\DateTimeImmutable $today = null): bool
