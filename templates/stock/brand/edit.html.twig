@@ -1,0 +1,21 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ original_name }}{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_brand_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Markalar</a>
+    <h1 class="mt-1 mb-8 font-display text-3xl font-bold sm:text-4xl">{{ original_name }}</h1>
+
+    {{ form_start(form, {attr: {class: 'max-w-xl', novalidate: 'novalidate'}}) }}
+        {{ form_errors(form) }}
+        <div class="rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+            {{ form_row(form.name) }}
+            {{ form_row(form.active) }}
+        </div>
+        {{ form_rest(form) }}
+        <div class="mt-6 flex flex-wrap gap-3">
+            <button type="submit" class="btn btn--primary">Değişiklikleri kaydet</button>
+            <a href="{{ path('app_brand_index') }}" class="btn btn--ghost">Vazgeç</a>
+        </div>
+    {{ form_end(form) }}
+{% endblock %}

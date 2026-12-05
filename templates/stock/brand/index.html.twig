@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Markalar{% endblock %}
+
+{% block content %}
+    <h1 class="font-display text-3xl font-bold sm:text-4xl">Markalar</h1>
+    <p class="mt-1 max-w-2xl text-steel-500">Stok kartlarında seçilen üretici markalar (Festo, SMC, Omron…). Pasif markalar yeni kartlarda seçilemez, ama onları kullanan mevcut kartlarda görünmeye devam eder. Kartlar bağlı olduğu için markalar silinmez; kullanılmayacaksa pasif yapın.</p>
+
+    <div class="mt-8 grid items-start gap-8 lg:grid-cols-[1fr_20rem]">
+        <section aria-labelledby="list-heading">
+            <h2 id="list-heading" class="sr-only">Liste</h2>
+            {% if brands is empty %}
+                <div class="rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+                    <p class="font-display text-xl font-semibold">Henüz marka yok</p>
+                    <p class="mt-2 text-steel-500">Depoda kullandığınız markaları ekleyin (örn. Festo, SMC, Siemens). Stok kartlarında bu listeden seçilir.</p>
+                </div>
+            {% else %}
+                <ul class="divide-y divide-steel-200 overflow-hidden rounded-md border border-steel-300 bg-white" id="brands">
+                    {% for brand in brands %}
+                        <li>
+                            <a href="{{ path('app_brand_edit', {id: brand.id}) }}" class="flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-steel-50 {{ brand.active ? '' : 'text-steel-500' }}">
+                                <span class="min-w-0 flex-1 truncate font-semibold">{{ brand.name }}</span>
+                                {% if not brand.active %}<span class="badge badge--muted">Pasif</span>{% endif %}
+                                {{ include('_partials/icon.html.twig', {name: 'edit', class: 'size-5 shrink-0 text-steel-400'}) }}
+                                <span class="sr-only">{{ brand.name }} düzenle</span>
+                            </a>
+                        </li>
+                    {% endfor %}
+                </ul>
+                <p class="mt-3 text-sm text-steel-500">{{ brands|length }} marka</p>
+            {% endif %}
+        </section>
+
+        <section class="rounded-md border border-steel-300 bg-white p-5" aria-labelledby="add-heading">
+            <h2 id="add-heading" class="mb-4 font-display text-lg font-semibold">Yeni marka</h2>
+            {{ form_start(form, {attr: {novalidate: 'novalidate'}}) }}
+                {{ form_errors(form) }}
+                {{ form_row(form.name) }}
+                {{ form_rest(form) }}
+                <button type="submit" class="btn btn--primary w-full">
+                    {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Ekle
+                </button>
+            {{ form_end(form) }}
+        </section>
+    </div>
+{% endblock %}
