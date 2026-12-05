@@ -38,10 +38,14 @@ final class SubTaskTransitionController extends AbstractController
     /** İşlemin yapıldığı sayfaya geri döner (yalnızca aynı site içi adresler). */
     private function back(Request $request, SubTask $subTask): RedirectResponse
     {
-        $referer = (string) $request->headers->get('referer');
-        $host = $request->getSchemeAndHttpHost();
-        if (str_starts_with($referer, $host.'/')) {
-            return $this->redirect($referer, Response::HTTP_SEE_OTHER);
+        // Yalnızca aynı sitedeki sayfaya, göreli yol olarak dön. Şema/port karşılaştırılmaz:
+        // HTTPS'i sonlandıran bir proxy arkasında da çalışır, başka siteye yönlendirme yapılamaz.
+        $referer = parse_url((string) $request->headers->get('referer'));
+        $path = $referer['path'] ?? '';
+        if (($referer['host'] ?? null) === $request->getHost() && str_starts_with($path, '/') && !str_starts_with($path, '//')) {
+            $query = isset($referer['query']) ? '?'.$referer['query'] : '';
+
+            return $this->redirect($path.$query, Response::HTTP_SEE_OTHER);
         }
 
         return $this->redirectToRoute('app_subtask_show', ['id' => $subTask->getId()], Response::HTTP_SEE_OTHER);

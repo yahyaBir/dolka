@@ -51,14 +51,14 @@ final class SubTaskTransitionControllerTest extends DatabaseTestCase
 
         $this->client->request('GET', '/islerim');
         $this->client->submitForm('Başla');
-        self::assertResponseRedirects('http://localhost/islerim', 303, 'İşlemin yapıldığı sayfaya döner');
+        self::assertResponseRedirects('/islerim', 303, 'İşlemin yapıldığı sayfaya döner');
         self::assertSame(WorkStatus::InProgress, $this->statusOf($sub));
 
         $this->client->followRedirect();
         self::assertSelectorTextContains('[role="status"].border-ok', 'Nozul tornalama');
 
         $this->client->submitForm('Kontrole gönder');
-        self::assertResponseRedirects('http://localhost/islerim', 303);
+        self::assertResponseRedirects('/islerim', 303);
         self::assertSame(WorkStatus::Review, $this->statusOf($sub));
     }
 
@@ -84,7 +84,7 @@ final class SubTaskTransitionControllerTest extends DatabaseTestCase
         $this->client->loginUser($this->worker);
 
         $this->client->request('POST', $this->url($sub, 'start'), ['_token' => 'sahte'], [], ['HTTP_REFERER' => 'http://localhost/islerim']);
-        self::assertResponseRedirects('http://localhost/islerim', 303);
+        self::assertResponseRedirects('/islerim', 303);
         self::assertSame(WorkStatus::Todo, $this->statusOf($sub));
 
         $this->client->followRedirect();
@@ -108,6 +108,19 @@ final class SubTaskTransitionControllerTest extends DatabaseTestCase
 
         $this->client->request('POST', $this->url($sub, 'start'), [], [], ['HTTP_REFERER' => 'https://evil.example/islerim']);
         self::assertResponseRedirects('/alt-gorevler/'.$sub->getId(), 303);
+
+        $this->client->request('POST', $this->url($sub, 'start'), [], [], ['HTTP_REFERER' => 'http://localhost//evil.example/x']);
+        self::assertResponseRedirects('/alt-gorevler/'.$sub->getId(), 303, 'Protokolsüz "//" yolu başka siteye gider, kabul edilmez');
+    }
+
+    public function testHttpsRefererBehindProxyReturnsToSamePage(): void
+    {
+        $sub = $this->subTask();
+        $this->client->loginUser($this->worker);
+
+        // Proxy TLS'i sonlandırır: uygulama isteği http olarak görür, tarayıcı https referer gönderir.
+        $this->client->request('POST', $this->url($sub, 'start'), [], [], ['HTTP_REFERER' => 'https://localhost/islerim?durum=acik']);
+        self::assertResponseRedirects('/islerim?durum=acik', 303);
     }
 
     public function testOtherWorkerCannotChangeSomeoneElsesSubTask(): void
@@ -120,7 +133,7 @@ final class SubTaskTransitionControllerTest extends DatabaseTestCase
         // Aynı tarayıcı oturumunda başka bir çalışan giriş yapmış olsun
         $this->client->loginUser($this->otherWorker);
         $this->client->submit($form);
-        self::assertResponseRedirects('http://localhost/islerim', 303);
+        self::assertResponseRedirects('/islerim', 303);
         self::assertSame(WorkStatus::Todo, $this->statusOf($sub));
 
         $this->client->followRedirect();
@@ -169,7 +182,7 @@ final class SubTaskTransitionControllerTest extends DatabaseTestCase
         $form = $crawler->selectButton('Başla')->form();
 
         $this->client->request('POST', $this->url($sub, 'teleport'), ['_token' => $form->get('_token')->getValue()], [], ['HTTP_REFERER' => 'http://localhost/islerim']);
-        self::assertResponseRedirects('http://localhost/islerim', 303);
+        self::assertResponseRedirects('/islerim', 303);
         self::assertSame(WorkStatus::Todo, $this->statusOf($sub));
         $this->client->followRedirect();
         $this->assertErrorFlash('Bilinmeyen işlem');
@@ -192,7 +205,7 @@ final class SubTaskTransitionControllerTest extends DatabaseTestCase
 
         $this->client->request('GET', '/');
         $this->client->submitForm('Onayla');
-        self::assertResponseRedirects('http://localhost/', 303);
+        self::assertResponseRedirects('/', 303);
         $done = $this->reload($sub);
         self::assertSame(WorkStatus::Done, $done->getStatus());
         self::assertNotNull($done->getCompletedAt());
