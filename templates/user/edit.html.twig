@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ user.fullName }}{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_user_index') }}" class="text-sm font-medium text-steel-500 hover:text-slate-ink">Kullanıcılar</a>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">{{ user.fullName }}</h1>
+    <p class="mt-1 mb-8 text-steel-500">
+        {{ user.createdAt|date('d.m.Y') }} tarihinde eklendi{% if user.lastLoginAt %}, son giriş {{ user.lastLoginAt|date('d.m.Y H:i') }}{% endif %}.
+    </p>
+    {{ include('user/_form.html.twig', {button_label: 'Değişiklikleri kaydet'}) }}
+{% endblock %}
