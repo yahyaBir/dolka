@@ -1,0 +1,88 @@
+<?php
+
+namespace App\Repository;
+
+use App\Entity\SubTask;
+use App\Entity\User;
+use App\Enum\WorkStatus;
+use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\ORM\QueryBuilder;
+use Doctrine\Persistence\ManagerRegistry;
+
+/**
+ * @extends ServiceEntityRepository<SubTask>
+ */
+class SubTaskRepository extends ServiceEntityRepository
+{
+    public function __construct(ManagerRegistry $registry)
+    {
+        parent::__construct($registry, SubTask::class);
+    }
+
+    private function withContext(): QueryBuilder
+    {
+        return $this->createQueryBuilder('s')
+            ->join('s.task', 't')->addSelect('t')
+            ->join('t.project', 'p')->addSelect('p');
+    }
+
+    /**
+     * Çalışanın açık (bitmemiş, iptal edilmemiş) alt görevleri; termini yakın olan önce.
+     *
+     * @return SubTask[]
+     */
+    public function findOpenForAssignee(User $user): array
+    {
+        return $this->withContext()
+            ->andWhere('s.assignee = :user')
+            ->andWhere('s.status NOT IN (:closed)')
+            ->setParameter('user', $user)
+            ->setParameter('closed', [WorkStatus::Done->value, WorkStatus::Cancelled->value])
+            ->addSelect('CASE WHEN s.dueDate IS NULL THEN 1 ELSE 0 END AS HIDDEN noDue')
+            ->orderBy('noDue', 'ASC')
+            ->addOrderBy('s.dueDate', 'ASC')
+            ->addOrderBy('s.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /**
+     * Çalışanın son tamamladığı alt görevler.
+     *
+     * @return SubTask[]
+     */
+    public function findRecentlyDoneForAssignee(User $user, int $limit = 10): array
+    {
+        return $this->withContext()
+            ->andWhere('s.assignee = :user')
+            ->andWhere('s.status = :done')
+            ->setParameter('user', $user)
+            ->setParameter('done', WorkStatus::Done->value)
+            ->orderBy('s.completedAt', 'DESC')
+            ->setMaxResults($limit)
+            ->getQuery()->getResult();
+    }
+
+    /** @return SubTask[] Yöneticinin onayını bekleyenler (en eski önce). */
+    public function findInReview(): array
+    {
+        return $this->withContext()
+            ->leftJoin('s.assignee', 'u')->addSelect('u')
+            ->andWhere('s.status = :review')
+            ->setParameter('review', WorkStatus::Review->value)
+            ->orderBy('s.id', 'ASC')
+            ->getQuery()->getResult();
+    }
+
+    /** @return SubTask[] Termini geçmiş açık alt görevler. */
+    public function findOverdue(\DateTimeImmutable $today): array
+    {
+        return $this->withContext()
+            ->leftJoin('s.assignee', 'u')->addSelect('u')
+            ->andWhere('s.dueDate < :today')
+            ->andWhere('s.status NOT IN (:closed)')
+            ->setParameter('today', $today)
+            ->setParameter('closed', [WorkStatus::Done->value, WorkStatus::Cancelled->value])
+            ->orderBy('s.dueDate', 'ASC')
+            ->getQuery()->getResult();
+    }
+}
