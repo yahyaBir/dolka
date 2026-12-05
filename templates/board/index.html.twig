@@ -25,10 +25,10 @@
         {% endif %}
     </header>
 
-    <form method="get" class="mt-6 flex flex-wrap items-end gap-3" data-board-filters>
+    <form method="get" class="mt-5 grid grid-cols-2 items-end gap-2 sm:mt-6 sm:flex sm:flex-wrap sm:gap-3" data-board-filters>
         {% if not project %}
-            <div class="w-full sm:w-64">
-                <label class="field__label" for="f-proje">Proje</label>
+            <div class="col-span-2 sm:w-64">
+                <label class="field__label max-sm:sr-only" for="f-proje">Proje</label>
                 <select id="f-proje" name="proje" class="input input--select">
                     <option value="">Tüm açık projeler</option>
                     {% for p in projects %}
@@ -37,26 +37,26 @@
                 </select>
             </div>
         {% endif %}
-        <div class="w-full sm:w-52">
-            <label class="field__label" for="f-departman">Departman</label>
+        <div class="sm:w-52">
+            <label class="field__label max-sm:sr-only" for="f-departman">Departman</label>
             <select id="f-departman" name="departman" class="input input--select">
-                <option value="">Tümü</option>
+                <option value="">Tüm departmanlar</option>
                 {% for d in departments %}
                     <option value="{{ d.value }}" {{ selectedDepartment == d ? 'selected' }}>{{ d.label }}</option>
                 {% endfor %}
             </select>
         </div>
-        <div class="w-full sm:w-52">
-            <label class="field__label" for="f-kisi">Kişi</label>
+        <div class="sm:w-52">
+            <label class="field__label max-sm:sr-only" for="f-kisi">Kişi</label>
             <select id="f-kisi" name="kisi" class="input input--select">
-                <option value="">Herkes</option>
+                <option value="">Herkesin işleri</option>
                 <option value="ben" {{ selectedPerson == 'ben' ? 'selected' }}>Benim işlerim</option>
                 {% for u in people %}
                     <option value="{{ u.id }}" {{ selectedPerson == u.id ~ '' ? 'selected' }}>{{ u.fullName }}</option>
                 {% endfor %}
             </select>
         </div>
-        <button class="btn btn--outline">Filtrele</button>
+        <button class="btn btn--outline max-sm:col-span-1">Filtrele</button>
         {% if filtered %}
             <a href="{{ project ? path('app_project_board', {code: project.code}) : path('app_board') }}" class="btn btn--ghost">Filtreyi temizle</a>
         {% endif %}

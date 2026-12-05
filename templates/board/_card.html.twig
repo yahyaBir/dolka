@@ -28,6 +28,14 @@
         </p>
     {% endif %}
 
+    {% set urgent = task.priority.value in ['high', 'urgent'] %}
+    {% if urgent or subtask.dueDate %}
+        <p class="mt-1.5 text-xs">
+            {% if urgent %}<span class="priority--{{ task.priority.value }}">{{ task.priority.label }}</span>{% if subtask.dueDate %} · {% endif %}{% endif %}
+            {% if subtask.dueDate %}<span class="text-steel-500">Termin</span> {{ include('_partials/due_date.html.twig', {item: subtask}) }}{% endif %}
+        </p>
+    {% endif %}
+
     <div class="mt-2 flex items-center gap-2 text-xs">
         {% if subtask.assignee %}
             <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-steel-200 text-[0.65rem] font-bold text-steel-600" aria-hidden="true">{{ subtask.assignee.initials }}</span>
@@ -35,9 +43,5 @@
         {% else %}
             <span class="text-steel-500">Atanmadı</span>
         {% endif %}
-        <span class="ml-auto shrink-0">
-            {% if task.priority.value in ['high', 'urgent'] %}<span class="priority--{{ task.priority.value }}">{{ task.priority.label }}</span>{% if subtask.dueDate %} · {% endif %}{% endif %}
-            {% if subtask.dueDate %}{{ include('_partials/due_date.html.twig', {item: subtask}) }}{% endif %}
-        </span>
     </div>
 </li>
