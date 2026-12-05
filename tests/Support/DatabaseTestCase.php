@@ -2,7 +2,13 @@
 
 namespace App\Tests\Support;
 
+use App\Entity\Category;
+use App\Entity\CategoryAttribute;
 use App\Entity\MachineType;
+use App\Entity\StockItem;
+use App\Enum\AttributeType;
+use App\Enum\Unit;
+use App\Service\StockService;
 use App\Entity\Project;
 use App\Entity\SubTask;
 use App\Entity\Task;
@@ -68,6 +74,37 @@ abstract class DatabaseTestCase extends WebTestCase
         $this->em->clear();
 
         return $this->em->getRepository($entity::class)->find($entity->getId());
+    }
+
+    /** @param array<string, array{0: AttributeType, 1?: ?string, 2?: list<string>, 3?: bool}> $attributes ad => [tür, birim, seçenekler, zorunlu] */
+    protected function makeCategory(string $name = 'Sac', string $prefix = 'SAC', array $attributes = [], Unit $unit = Unit::Piece): Category
+    {
+        $category = (new Category($name, $prefix))->setDefaultUnit($unit);
+        foreach ($attributes as $attrName => $def) {
+            $category->addAttribute(
+                (new CategoryAttribute($attrName, $def[0]))
+                    ->setUnit($def[1] ?? null)
+                    ->setChoices($def[2] ?? [])
+                    ->setRequired($def[3] ?? false),
+            );
+        }
+        $this->em->persist($category);
+        $this->em->flush();
+
+        return $category;
+    }
+
+    /** Kartı StockService ile oluşturur (kod + açılış hareketi). */
+    protected function makeStockItem(Category $category, string $name = 'DKP sac 2mm', string $quantity = '0', ?User $by = null, ?callable $configure = null): StockItem
+    {
+        $by ??= $this->makeUser('depocu'.bin2hex(random_bytes(3)), User::ROLE_DEPO);
+        $item = (new StockItem($category, $by))->setName($name);
+        if (null !== $configure) {
+            $configure($item);
+        }
+        static::getContainer()->get(StockService::class)->create($item, $quantity, $by);
+
+        return $item;
     }
 
     protected function makeMachineType(string $name = 'Rotary Line', bool $active = true): MachineType
