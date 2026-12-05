@@ -38,4 +38,27 @@ final class OverdueQueryTest extends DatabaseTestCase
 
         unset($dueToday, $doneLate);
     }
+
+    public function testWorkOfClosedProjectsIsHidden(): void
+    {
+        $today = new \DateTimeImmutable('2026-12-05');
+        $admin = $this->makeUser('patron', User::ROLE_ADMIN);
+        $worker = $this->makeUser('usta');
+
+        $open = $this->makeTask($this->makeProject($admin, 'Açık', ProjectStatus::InProduction));
+        $cancelled = $this->makeTask($this->makeProject($admin, 'İptal', ProjectStatus::Cancelled));
+        foreach (['Açık' => $open, 'İptal' => $cancelled] as $name => $task) {
+            $this->makeSubTask($task, $worker, $name.' iş')->setDueDate($today->modify('-1 day'));
+            $this->makeSubTask($task, $worker, $name.' kontrol', WorkStatus::Review);
+        }
+        $this->em->flush();
+        $this->em->clear();
+
+        $repo = static::getContainer()->get(SubTaskRepository::class);
+        $titles = static fn (array $subs) => array_map(static fn (SubTask $s) => $s->getTitle(), $subs);
+
+        self::assertSame(['Açık iş', 'Açık kontrol'], $titles($repo->findOpenForAssignee($this->reload($worker))));
+        self::assertSame(['Açık kontrol'], $titles($repo->findInReview()));
+        self::assertSame(['Açık iş'], $titles($repo->findOverdue($today)));
+    }
 }

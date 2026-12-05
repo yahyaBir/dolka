@@ -176,6 +176,66 @@ final class SubTaskTransitionerTest extends DatabaseTestCase
         self::assertSame(ProjectStatus::OnHold, $project->getStatus(), 'Yalnızca Planlama → Üretimde otomatik');
     }
 
+    public function testClosedProjectBlocksTransitions(): void
+    {
+        $project = $this->makeProject($this->admin);
+        $sub = $this->makeSubTask($this->makeTask($project), $this->worker);
+        $project->setStatus(ProjectStatus::Cancelled);
+        $this->em->flush();
+
+        $this->actAs($this->admin);
+        self::assertSame([], $this->transitioner->availableTransitions($sub), 'Düğme gösterilmez');
+
+        $this->expectException(TransitionNotAllowedException::class);
+        $this->expectExceptionMessage('İptal');
+        $this->transitioner->apply($sub, 'start', $this->admin);
+    }
+
+    public function testConcurrentChangeIsRejected(): void
+    {
+        $sub = $this->workerSubTask(WorkStatus::InProgress);
+        // Başka bir istek bu arada alt görevi değiştirdi (sürüm arttı).
+        $this->em->getConnection()->executeStatement('UPDATE sub_task SET version = version + 1 WHERE id = ?', [$sub->getId()]);
+
+        $this->actAs($this->worker);
+        $this->expectException(TransitionNotAllowedException::class);
+        $this->expectExceptionMessage('başka biri tarafından değiştirildi');
+        $this->transitioner->apply($sub, 'submit', $this->worker);
+    }
+
+    public function testHistoryUsesSameTimestampAsSubTask(): void
+    {
+        $sub = $this->workerSubTask(WorkStatus::Review);
+        $this->actAs($this->admin);
+        $this->transitioner->apply($sub, 'approve', $this->admin);
+
+        $history = $this->em->getRepository(StatusChange::class)->findForSubTask($sub);
+        self::assertEquals($sub->getCompletedAt(), $history[0]->getCreatedAt());
+    }
+
+    /** @return iterable<string, array{string, WorkStatus}> */
+    public static function adminOnlyTransitions(): iterable
+    {
+        yield 'cancel' => ['cancel', WorkStatus::InProgress];
+        yield 'restore' => ['restore', WorkStatus::Cancelled];
+        yield 'reopen' => ['reopen', WorkStatus::Done];
+        yield 'reject' => ['reject', WorkStatus::Review];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('adminOnlyTransitions')]
+    public function testWorkerCannotUseAdminTransitions(string $transition, WorkStatus $from): void
+    {
+        $sub = $this->workerSubTask($from);
+        $this->actAs($this->worker);
+
+        try {
+            $this->transitioner->apply($sub, $transition, $this->worker, 'sebep');
+            self::fail('Çalışan yönetici işlemini yapabildi: '.$transition);
+        } catch (TransitionNotAllowedException) {
+            self::assertSame($from, $sub->getStatus());
+        }
+    }
+
     public function testUnknownTransition(): void
     {
         $this->actAs($this->admin);
