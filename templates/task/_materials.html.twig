@@ -1,0 +1,64 @@
+{#
+    Görevin malzemeleri, tüketecek alt göreve göre gruplu. Değişkenler: materials (TaskMaterial listesi),
+    manage (bool, ekle/düzenle/kaldır gösterilsin mi), show_subtask (bool, grup başlığında alt görev adı).
+    Durum: Düşüldü (onayda stoktan düşüldü) · Stok yetersiz (bekliyor ve planlanan > mevcut) · Bekliyor.
+    Fiyat burada gösterilmez.
+#}
+{% set manage = manage|default(false) %}
+{% set show_subtask = show_subtask|default(true) %}
+{% if materials is empty %}
+    <p class="px-4 py-5 text-steel-500">Henüz malzeme eklenmedi.</p>
+{% else %}
+    {% set groups = {} %}
+    {% for m in materials %}
+        {% set key = 's' ~ m.subTask.id %}
+        {% set groups = groups|merge({(key): (groups[key] ?? [])|merge([m])}) %}
+    {% endfor %}
+    {% for group in groups %}
+        {% set sub = group|first.subTask %}
+        {% if show_subtask %}
+            <h3 class="border-b border-steel-200 bg-steel-100 px-4 py-2 text-sm font-semibold text-steel-600">
+                <a href="{{ path('app_subtask_show', {id: sub.id}) }}" class="hover:text-brand">{{ sub.title }}</a>
+                <span class="font-normal text-steel-500">· {{ sub.status.label }}</span>
+            </h3>
+        {% endif %}
+        <ul class="divide-y divide-steel-200">
+            {% for m in group %}
+                {% set item = m.item %}
+                {% set short = m.shortOfStock %}
+                <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-test="material">
+                    <div class="min-w-0 flex-1 basis-56">
+                        <a href="{{ path('app_stock_show', {code: item.code}) }}" class="font-medium hover:text-brand">
+                            <span class="text-steel-500 tabular-nums">{{ item.code }}</span> {{ item.name }}
+                        </a>
+                        {% if m.note %}<p class="text-sm text-steel-500">{{ m.note }}</p>{% endif %}
+                    </div>
+                    <dl class="flex flex-wrap gap-x-5 gap-y-1 text-sm tabular-nums">
+                        <div><dt class="inline text-steel-500">Planlanan</dt> <dd class="inline font-semibold">{{ m.plannedQuantity|qty(item.unit) }}</dd></div>
+                        {% if m.consumed %}
+                            <div><dt class="inline text-steel-500">Kullanılan</dt> <dd class="inline font-semibold">{{ m.usedQuantity|qty(item.unit) }}</dd></div>
+                        {% else %}
+                            <div><dt class="inline text-steel-500">Stokta</dt> <dd class="inline font-semibold {{ short ? 'text-danger' }}">{{ item.quantity|qty(item.unit) }}</dd></div>
+                        {% endif %}
+                    </dl>
+                    {% if m.consumed %}
+                        <span class="badge badge--ok">Düşüldü</span>
+                    {% elseif short %}
+                        <span class="badge badge--danger">Stok yetersiz</span>
+                    {% else %}
+                        <span class="badge badge--muted">Bekliyor</span>
+                    {% endif %}
+                    {% if manage and m.editable %}
+                        <div class="flex gap-1">
+                            <a href="{{ path('app_task_material_edit', {id: m.id}) }}" class="btn btn--ghost min-h-9 px-3 text-sm">Düzenle</a>
+                            <form method="post" action="{{ path('app_task_material_delete', {id: m.id}) }}" onsubmit="return confirm('Bu malzeme kaldırılsın mı?')">
+                                <input type="hidden" name="_token" value="{{ csrf_token('task_material_delete_' ~ m.id) }}">
+                                <button class="btn btn--ghost min-h-9 px-3 text-sm text-danger hover:bg-danger-soft hover:text-danger">Kaldır</button>
+                            </form>
+                        </div>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ul>
+    {% endfor %}
+{% endif %}

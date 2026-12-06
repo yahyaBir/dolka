@@ -84,6 +84,7 @@
     .badge { @apply inline-flex items-center gap-1.5 rounded px-2 py-0.5 text-sm font-medium; }
     .badge--ok { @apply bg-ok-soft text-ok; }
     .badge--muted { @apply bg-steel-200 text-steel-600; }
+    .badge--danger { @apply bg-danger-soft text-danger; }
     .badge--role { @apply bg-brand-soft text-brand; }
 
     /* İş statüsü rozetleri (WorkStatus/ProjectStatus::tone()) */

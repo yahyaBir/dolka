@@ -98,6 +98,12 @@ class TaskMaterial
         return !$this->isConsumed() && !in_array($this->subTask->getStatus(), [WorkStatus::Done, WorkStatus::Cancelled], true);
     }
 
+    /** Bekliyor ve planlanan miktar şu anki stoktan fazla (uyarı; rezervasyon yok). */
+    public function isShortOfStock(): bool
+    {
+        return !$this->isConsumed() && bccomp($this->getPlannedQuantity(), $this->item->getQuantity(), Quantity::SCALE) > 0;
+    }
+
     public function markConsumed(string $used, User $by, \DateTimeImmutable $at): void
     {
         $this->usedQuantity = bcadd($used, '0', Quantity::SCALE);
