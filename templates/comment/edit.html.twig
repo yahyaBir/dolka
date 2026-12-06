@@ -1,0 +1,23 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Yorumu düzenle{% endblock %}
+
+{% block content %}
+    <a href="{{ back }}" class="text-sm text-steel-500 hover:text-brand">← Geri dön</a>
+    <h1 class="mt-2 font-display text-3xl font-bold">Yorumu düzenle</h1>
+    <div class="mt-6 rounded-md border border-steel-300 bg-white">
+        <turbo-frame id="yorum-cerceve-{{ comment.id }}">
+            <form id="yorum-duzenle-{{ comment.id }}" method="post" action="{{ path('app_comment_edit', {id: comment.id}) }}" class="p-4">
+                <input type="hidden" name="_token" value="{{ csrf_token('comment_edit_' ~ comment.id) }}">
+                {{ include('comment/_textarea.html.twig', {id: 'yorum-metni-' ~ comment.id, value: body}) }}
+                {% if error %}
+                    <p class="field__errors mt-2" role="alert">{{ error }}</p>
+                {% endif %}
+                <div class="mt-3 flex justify-end gap-2">
+                    <a href="{{ back }}" class="btn btn--ghost">Vazgeç</a>
+                    <button type="submit" class="btn btn--primary">Kaydet</button>
+                </div>
+            </form>
+        </turbo-frame>
+    </div>
+{% endblock %}

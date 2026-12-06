@@ -87,6 +87,9 @@
     .badge--danger { @apply bg-danger-soft text-danger; }
     .badge--role { @apply bg-brand-soft text-brand; }
 
+    /* Yorumda anılan kişi */
+    .mention { @apply rounded bg-brand-soft px-1 font-medium text-brand; }
+
     /* İş statüsü rozetleri (WorkStatus/ProjectStatus::tone()) */
     .status { @apply inline-flex items-center gap-1.5 whitespace-nowrap rounded px-2 py-0.5 text-sm font-medium; }
     .status::before { content: ""; @apply size-2 shrink-0 rounded-full bg-current; }

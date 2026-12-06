@@ -1,0 +1,24 @@
+{# Görev ya da alt görevin yorumları. Değişkenler: comments (Comment listesi, eskiden yeniye), add_url (yazma adresi). #}
+<section id="yorumlar" class="mt-10 scroll-mt-20" aria-labelledby="yorumlar-baslik">
+    <h2 id="yorumlar-baslik" class="font-display text-2xl font-bold">Yorumlar</h2>
+    <div class="mt-4 overflow-hidden rounded-md border border-steel-300 bg-white">
+        {% if comments is empty %}
+            <p class="px-4 py-5 text-steel-500">Henüz yorum yok.</p>
+        {% else %}
+            <div class="divide-y divide-steel-200">
+                {% for c in comments %}
+                    {{ include('comment/_item.html.twig', {c: c}) }}
+                {% endfor %}
+            </div>
+        {% endif %}
+        <form id="yorum-yaz" method="post" action="{{ add_url }}" class="border-t border-steel-200 bg-steel-100 p-4">
+            <input type="hidden" name="_token" value="{{ csrf_token('comment_add') }}">
+            {{ include('comment/_textarea.html.twig', {id: 'yorum-metni'}) }}
+            <div class="mt-3 flex justify-end">
+                <button type="submit" class="btn btn--primary">
+                    {{ include('_partials/icon.html.twig', {name: 'chat'}) }}Yorum ekle
+                </button>
+            </div>
+        </form>
+    </div>
+</section>
