@@ -32,7 +32,7 @@ final class DecimalTransformer implements DataTransformerInterface
         if (null === $value || '' === trim((string) $value)) {
             return null;
         }
-        $parsed = Quantity::parse((string) $value, $this->scale);
+        $parsed = Quantity::fromInput((string) $value, $this->scale);
         if (null === $parsed) {
             throw new TransformationFailedException(sprintf('"%s" bir sayı değil.', (string) $value));
         }

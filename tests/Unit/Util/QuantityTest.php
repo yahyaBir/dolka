@@ -41,6 +41,37 @@ final class QuantityTest extends TestCase
         self::assertSame('', Quantity::format(null));
     }
 
+    /** @return iterable<string, array{string, int, ?string}> */
+    public static function userInputs(): iterable
+    {
+        yield 'binlik nokta' => ['1.500', 3, '1500.000'];
+        yield 'çok binlik' => ['12.000.000', 3, '12000000.000'];
+        yield 'binlik + ondalık' => ['1.234,5', 3, '1234.500'];
+        yield 'sıfırla başlayan ondalık' => ['0.125', 3, '0.125'];
+        yield 'tek haneli ondalık' => ['1.5', 3, '1.500'];
+        yield 'iki haneli ondalık' => ['12.50', 2, '12.50'];
+        yield 'virgül ondalık' => ['2,5', 3, '2.500'];
+        yield 'fiyatta fazla hane' => ['12,999', 2, null];
+        yield 'miktarda fazla hane' => ['0,0004', 3, null];
+        yield 'geçersiz' => ['abc', 3, null];
+    }
+
+    #[DataProvider('userInputs')]
+    public function testFromInput(string $input, int $scale, ?string $expected): void
+    {
+        self::assertSame($expected, Quantity::fromInput($input, $scale));
+    }
+
+    public function testParseKeepsStoredFormat(): void
+    {
+        self::assertSame('1.500', Quantity::parse('1.500'), 'Saklanan "1.500" bir buçuktur');
+    }
+
+    public function testFormatShowsNonNumericValueAsIs(): void
+    {
+        self::assertSame('Paslanmaz 304', Quantity::format('Paslanmaz 304'));
+    }
+
     public function testIsWhole(): void
     {
         self::assertTrue(Quantity::isWhole('12.000'));

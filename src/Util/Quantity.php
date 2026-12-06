@@ -32,11 +32,39 @@ final class Quantity
         return bcadd($s, '0', $scale);
     }
 
-    /** "1234.500" → "1.234,5"; "20.000" → "20". */
+    /**
+     * Kullanıcının yazdığı sayı (Türkçe biçim). parse()'tan farkları:
+     * - Virgülsüz "1.500" / "12.000.000" binlik ayırıcı sayılır (bin beş yüz), "0.125" ve "1.5" ondalık kalır.
+     * - $scale'den fazla ondalık hane sessizce kesilmez, geçersiz sayılır (null).
+     * Saklanan değerleri ("2.500" = 2,5) yeniden okumak için parse() kullanılır.
+     */
+    public static function fromInput(string|int|float|null $input, int $scale = self::SCALE): ?string
+    {
+        if (null === $input || is_int($input) || is_float($input)) {
+            return self::parse($input, $scale);
+        }
+        $s = str_replace([' ', "\u{00A0}"], '', trim($input));
+        if (!str_contains($s, ',') && preg_match('/^-?[1-9]\d{0,2}(\.\d{3})+$/', $s)) {
+            $s = str_replace('.', '', $s);
+        }
+        $parsed = self::parse($s, $scale);
+        if (null === $parsed) {
+            return null;
+        }
+        // Kesilen hane varsa (12,999 → 12,99) reddet.
+        $full = self::parse($s, 20);
+
+        return 0 === bccomp($full, $parsed, 20) ? $parsed : null;
+    }
+
+    /** "1234.500" → "1.234,5"; "20.000" → "20". Sayı olmayan eski değer olduğu gibi gösterilir. */
     public static function format(?string $value, int $maxDecimals = self::SCALE): string
     {
         if (null === $value || '' === $value) {
             return '';
+        }
+        if (!is_numeric($value)) {
+            return $value; // örn. alan türü metinden sayıya çevrilmeden önce yazılmış değer
         }
         $value = bcadd($value, '0', $maxDecimals);
         $negative = str_starts_with($value, '-');

@@ -39,8 +39,8 @@ final class StockItemFilter
                 if (!is_array($input)) {
                     continue;
                 }
-                $min = is_scalar($input['min'] ?? null) ? Quantity::parse((string) $input['min']) : null;
-                $max = is_scalar($input['max'] ?? null) ? Quantity::parse((string) $input['max']) : null;
+                $min = is_scalar($input['min'] ?? null) ? Quantity::fromInput((string) $input['min']) : null;
+                $max = is_scalar($input['max'] ?? null) ? Quantity::fromInput((string) $input['max']) : null;
                 if (null === $min && null === $max) {
                     continue;
                 }
