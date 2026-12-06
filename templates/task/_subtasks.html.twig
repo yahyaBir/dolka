@@ -1,0 +1,12 @@
+{# Bir görevin alt görev listesi. Değişken: task #}
+{% if task.subTasks is empty %}
+    <p class="px-4 py-5 text-steel-500">
+        Henüz alt görev yok.{% if is_granted('ROLE_ADMIN') %} İşi kişilere bölmek için "Alt görev ekle"yi kullanın.{% endif %}
+    </p>
+{% else %}
+    <ul class="divide-y divide-steel-200">
+        {% for subtask in task.subTasks %}
+            {{ include('subtask/_row.html.twig', {subtask: subtask}) }}
+        {% endfor %}
+    </ul>
+{% endif %}

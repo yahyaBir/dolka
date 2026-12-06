@@ -2,8 +2,17 @@
 
 namespace App\Tests\Support;
 
+use App\Entity\MachineType;
+use App\Entity\Project;
+use App\Entity\SubTask;
+use App\Entity\Task;
 use App\Entity\User;
+use App\Enum\ProjectStatus;
+use App\Enum\WorkStatus;
+use App\Service\ProjectCodeGenerator;
+use App\Service\TaskStatusCalculator;
 use Doctrine\ORM\EntityManagerInterface;
+use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -45,11 +54,68 @@ abstract class DatabaseTestCase extends WebTestCase
         return $user;
     }
 
-    protected function reload(User $user): User
+    /**
+     * Herhangi bir entity'yi veritabanından taze okur (kimlik haritası temizlenir).
+     *
+     * @template T of object
+     *
+     * @param T $entity
+     *
+     * @return T
+     */
+    protected function reload(object $entity): object
     {
         $this->em->clear();
 
-        return $this->em->getRepository(User::class)->find($user->getId());
+        return $this->em->getRepository($entity::class)->find($entity->getId());
+    }
+
+    protected function makeMachineType(string $name = 'Rotary Line', bool $active = true): MachineType
+    {
+        $type = (new MachineType($name))->setActive($active);
+        $this->em->persist($type);
+        $this->em->flush();
+
+        return $type;
+    }
+
+    protected function makeProject(User $createdBy, string $name = 'Test Projesi', ProjectStatus $status = ProjectStatus::Planning): Project
+    {
+        $project = (new Project($createdBy))->setName($name)->setCustomer('Test Müşteri')->setStatus($status);
+        static::getContainer()->get(ProjectCodeGenerator::class)->assign($project);
+        $this->em->persist($project);
+        $this->em->flush();
+
+        return $project;
+    }
+
+    protected function makeTask(Project $project, string $title = 'Şasi imalatı', ?User $createdBy = null): Task
+    {
+        $task = (new Task($project, $createdBy ?? $project->getCreatedBy()))->setTitle($title);
+        $this->em->persist($task);
+        $this->em->flush();
+
+        return $task;
+    }
+
+    /** $status workflow'u atlayarak doğrudan yazılır (yalnızca test hazırlığı için). */
+    protected function makeSubTask(Task $task, ?User $assignee = null, string $title = 'Kesim', WorkStatus $status = WorkStatus::Todo): SubTask
+    {
+        $sub = (new SubTask($task))->setTitle($title)->setAssignee($assignee);
+        $sub->setMarking($status->value);
+        static::getContainer()->get(TaskStatusCalculator::class)->refresh($task);
+        $this->em->persist($sub);
+        $this->em->flush();
+
+        return $sub;
+    }
+
+    /** Servis testlerinde workflow guard'larının (is_granted, user) göreceği oturum. */
+    protected function actAs(User $user): void
+    {
+        static::getContainer()->get('security.token_storage')->setToken(
+            new UsernamePasswordToken($user, 'main', $user->getRoles()),
+        );
     }
 
     protected function passwordMatches(User $user, string $plain): bool

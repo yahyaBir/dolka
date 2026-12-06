@@ -1,0 +1,109 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Projeler{% endblock %}
+
+{% block content %}
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-display text-3xl font-bold sm:text-4xl">Projeler</h1>
+            <p class="mt-1 text-steel-500">Müşteri siparişleri ve üretimdeki makineler.</p>
+        </div>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_project_new') }}" class="btn btn--primary">
+                {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Proje ekle
+            </a>
+        {% endif %}
+    </div>
+
+    <form method="get" class="mt-8 flex flex-wrap gap-3" data-turbo-frame="_top">
+        <label class="relative min-w-60 flex-1">
+            <span class="sr-only">Ara</span>
+            {{ include('_partials/icon.html.twig', {name: 'search', class: 'pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-steel-400'}) }}
+            <input type="search" name="q" value="{{ q }}" placeholder="Kod, proje adı veya müşteri" class="input pl-10">
+        </label>
+        <label>
+            <span class="sr-only">Durum</span>
+            <select name="durum" class="input input--select w-auto" onchange="this.form.requestSubmit()">
+                <option value="open" {{ status == 'open' ? 'selected' }}>Devam edenler</option>
+                {% for s in statuses %}
+                    <option value="{{ s.value }}" {{ status == s.value ? 'selected' }}>{{ s.label }}</option>
+                {% endfor %}
+                <option value="all" {{ status == 'all' ? 'selected' }}>Tümü</option>
+            </select>
+        </label>
+        <button class="btn btn--outline">Filtrele</button>
+    </form>
+
+    {% if projects is empty %}
+        <div class="mt-6 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+            {% if q %}
+                <p class="font-display text-xl font-semibold">Aramaya uyan proje yok</p>
+                <p class="mt-2 text-steel-500">Farklı bir kod veya müşteri adı deneyin ya da filtreyi "Tümü" yapın.</p>
+            {% elseif status != 'all' %}
+                <p class="font-display text-xl font-semibold">Bu listede proje yok</p>
+                <p class="mt-2 text-steel-500">Diğer projeleri görmek için filtreyi "Tümü" yapın.</p>
+            {% else %}
+                <p class="font-display text-xl font-semibold">Henüz proje yok</p>
+                <p class="mt-2 text-steel-500">
+                    {{ is_granted('ROLE_ADMIN') ? 'İlk müşteri siparişini "Proje ekle" ile girerek başlayın.' : 'Yönetici proje eklediğinde burada görünecek.' }}
+                </p>
+            {% endif %}
+        </div>
+    {% else %}
+        {# Masaüstü: tablo #}
+        <div class="mt-6 hidden overflow-hidden rounded-md border border-steel-300 bg-white md:block">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Kod</th>
+                        <th>Proje</th>
+                        <th>Makine tipi</th>
+                        <th>Termin</th>
+                        <th class="w-40">İlerleme</th>
+                        <th>Durum</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for project in projects %}
+                        <tr>
+                            <td class="whitespace-nowrap font-mono text-sm">
+                                <a href="{{ path('app_project_show', {code: project.code}) }}" class="hover:underline">{{ project.code }}</a>
+                            </td>
+                            <td>
+                                <a href="{{ path('app_project_show', {code: project.code}) }}" class="font-semibold hover:underline">{{ project.name }}</a>
+                                {% if project.customer %}<p class="text-sm text-steel-500">{{ project.customer }}</p>{% endif %}
+                            </td>
+                            <td class="text-steel-600">{{ project.machineType ? project.machineType.name : '—' }}</td>
+                            <td class="whitespace-nowrap">{{ include('_partials/due_date.html.twig', {item: project}) }}</td>
+                            <td>{{ include('_partials/progress.html.twig', {value: progress[project.id] ?? 0}) }}</td>
+                            <td>{{ include('_partials/status.html.twig', {status: project.status}) }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {# Mobil: liste #}
+        <ul class="mt-6 divide-y divide-steel-200 overflow-hidden rounded-md border border-steel-300 bg-white md:hidden">
+            {% for project in projects %}
+                <li>
+                    <a href="{{ path('app_project_show', {code: project.code}) }}" class="block px-4 py-3 active:bg-steel-50">
+                        <span class="flex items-start justify-between gap-3">
+                            <span class="min-w-0">
+                                <span class="block font-mono text-sm text-steel-500">{{ project.code }}</span>
+                                <span class="block truncate font-semibold">{{ project.name }}</span>
+                                {% if project.customer %}<span class="block truncate text-sm text-steel-500">{{ project.customer }}</span>{% endif %}
+                            </span>
+                            {{ include('_partials/status.html.twig', {status: project.status}) }}
+                        </span>
+                        <span class="mt-2 flex items-center gap-4 text-sm">
+                            <span class="shrink-0">{{ include('_partials/due_date.html.twig', {item: project}) }}</span>
+                            <span class="flex-1">{{ include('_partials/progress.html.twig', {value: progress[project.id] ?? 0}) }}</span>
+                        </span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="mt-3 text-sm text-steel-500">{{ projects|length }} proje</p>
+    {% endif %}
+{% endblock %}

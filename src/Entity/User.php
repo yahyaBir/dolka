@@ -7,6 +7,7 @@ use App\Repository\UserRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Symfony\Bridge\Doctrine\Validator\Constraints\UniqueEntity;
+use Symfony\Component\Security\Core\User\EquatableInterface;
 use Symfony\Component\Security\Core\User\PasswordAuthenticatedUserInterface;
 use Symfony\Component\Security\Core\User\UserInterface;
 use Symfony\Component\Validator\Constraints as Assert;
@@ -14,7 +15,7 @@ use Symfony\Component\Validator\Constraints as Assert;
 #[ORM\Entity(repositoryClass: UserRepository::class)]
 #[ORM\Table(name: 'app_user')]
 #[UniqueEntity(fields: ['username'], message: 'Bu kullanıcı adı zaten kullanılıyor.')]
-class User implements UserInterface, PasswordAuthenticatedUserInterface
+class User implements UserInterface, PasswordAuthenticatedUserInterface, EquatableInterface
 {
     public const ROLE_ADMIN = 'ROLE_ADMIN';
     public const ROLE_DEPO = 'ROLE_DEPO';
@@ -162,6 +163,30 @@ class User implements UserInterface, PasswordAuthenticatedUserInterface
 
     public function getLastLoginAt(): ?\DateTimeImmutable { return $this->lastLoginAt; }
     public function setLastLoginAt(?\DateTimeImmutable $lastLoginAt): static { $this->lastLoginAt = $lastLoginAt; return $this; }
+
+    /**
+     * Her istekte oturumdaki kullanıcı veritabanındakiyle karşılaştırılır; false dönerse oturum kapanır.
+     * Pasife alınan, şifresi ya da yetkisi değişen kullanıcı bir sonraki tıklamada çıkış yapmış olur.
+     */
+    public function isEqualTo(UserInterface $user): bool
+    {
+        if (!$user instanceof self || !$user->isActive()) {
+            return false;
+        }
+        if ($this->getUserIdentifier() !== $user->getUserIdentifier()) {
+            return false;
+        }
+        // Oturumdaki şifre __serialize ile crc32c özetine indirgenmiş olabilir.
+        if ($this->password !== $user->password && hash('crc32c', $user->password) !== $this->password) {
+            return false;
+        }
+        $mine = $this->getRoles();
+        $theirs = $user->getRoles();
+        sort($mine);
+        sort($theirs);
+
+        return $mine === $theirs;
+    }
 
     /** Oturumda şifre hash'inin tamamı yerine özeti tutulur. */
     public function __serialize(): array

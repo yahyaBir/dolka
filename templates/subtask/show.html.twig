@@ -1,0 +1,99 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ subtask.title }} · {{ subtask.task.project.code }} #{{ subtask.task.number }}{% endblock %}
+
+{% block content %}
+    {{ include('task/_breadcrumb.html.twig', {task: subtask.task, link_task: true}) }}
+
+    <div class="mt-1 flex flex-wrap items-start justify-between gap-4">
+        <div class="min-w-0">
+            <h1 class="font-display text-3xl font-bold sm:text-4xl">{{ subtask.title }}</h1>
+            <p class="mt-1 text-steel-600">#{{ subtask.task.number }} {{ subtask.task.title }} · {{ subtask.project.name }}</p>
+        </div>
+        {% if is_granted('ROLE_ADMIN') %}
+            <a href="{{ path('app_subtask_edit', {id: subtask.id}) }}" class="btn btn--outline">
+                {{ include('_partials/icon.html.twig', {name: 'edit'}) }}Düzenle
+            </a>
+        {% endif %}
+    </div>
+
+    <section class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6" aria-label="Alt görev durumu">
+        <div class="flex flex-wrap items-center gap-3">
+            {{ include('_partials/status.html.twig', {status: subtask.status}) }}
+            {% if subtask.overdue %}<span class="overdue">Termin geçti</span>{% endif %}
+        </div>
+
+        {% if subtask.statusNote %}
+            <div class="mt-4 rounded-md border-l-4 border-signal bg-signal-soft px-4 py-3" role="note">
+                <p class="text-sm font-semibold">{{ subtask.status.value == 'on_hold' ? 'Bekleme sebebi' : 'Yöneticinin notu' }}</p>
+                <p class="mt-1 text-lg">{{ subtask.statusNote }}</p>
+            </div>
+        {% endif %}
+
+        <div class="mt-5">
+            {% set actions = subtask_transitions(subtask) %}
+            {% if actions is not empty %}
+                {{ include('subtask/_actions.html.twig', {subtask: subtask, size: 'lg'}) }}
+            {% elseif subtask.status.open %}
+                <p class="text-sm text-steel-500">
+                    {{ subtask.assignee ? 'Statüyü ' ~ subtask.assignee.fullName ~ ' veya yönetici değiştirebilir.' : 'Bu alt göreve henüz kimse atanmadı.' }}
+                </p>
+            {% endif %}
+        </div>
+    </section>
+
+    <section class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6" aria-label="Alt görev bilgileri">
+        <dl class="grid gap-x-6 gap-y-4 sm:grid-cols-2 lg:grid-cols-3">
+            <div>
+                <dt class="text-sm text-steel-500">Sorumlu</dt>
+                <dd class="font-medium">{{ subtask.assignee ? subtask.assignee.fullName : 'Atanmadı' }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm text-steel-500">Departman</dt>
+                <dd class="font-medium">{{ subtask.department ? subtask.department.label : '—' }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm text-steel-500">Termin</dt>
+                <dd class="font-medium">{{ include('_partials/due_date.html.twig', {item: subtask}) }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm text-steel-500">Tahmini süre</dt>
+                <dd class="font-medium">{{ subtask.estimatedHours is not null ? subtask.estimatedHours|number_format(1, ',', '.') ~ ' saat' : '—' }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm text-steel-500">Başlama</dt>
+                <dd class="font-medium">{{ subtask.startedAt ? subtask.startedAt|date('d.m.Y H:i') : '—' }}</dd>
+            </div>
+            <div>
+                <dt class="text-sm text-steel-500">Bitiş</dt>
+                <dd class="font-medium">{{ subtask.completedAt ? subtask.completedAt|date('d.m.Y H:i') : '—' }}</dd>
+            </div>
+        </dl>
+        {% if subtask.description %}
+            <div class="mt-5 border-t border-steel-200 pt-4 text-steel-600">{{ subtask.description|nl2br }}</div>
+        {% endif %}
+    </section>
+
+    <h2 class="mt-10 font-display text-2xl font-bold">Statü geçmişi</h2>
+    {% if history is empty %}
+        <p class="mt-3 text-steel-500">Henüz statü değişikliği yok.</p>
+    {% else %}
+        <ol class="mt-4 divide-y divide-steel-200 overflow-hidden rounded-md border border-steel-300 bg-white" data-history>
+            {% for change in history %}
+                <li class="px-4 py-3">
+                    <div class="flex flex-wrap items-center gap-x-3 gap-y-1">
+                        <span class="font-semibold">{{ change.user ? change.user.fullName : 'Silinmiş kullanıcı' }}</span>
+                        <time class="text-sm tabular-nums text-steel-500" datetime="{{ change.createdAt|date('c') }}">{{ change.createdAt|date('d.m.Y H:i') }}</time>
+                    </div>
+                    <p class="mt-1 flex flex-wrap items-center gap-2 text-sm">
+                        {{ include('_partials/status.html.twig', {status: change.fromStatus}) }}
+                        <span aria-hidden="true" class="text-steel-400">→</span>
+                        <span class="sr-only">sonra</span>
+                        {{ include('_partials/status.html.twig', {status: change.toStatus}) }}
+                    </p>
+                    {% if change.note %}<p class="mt-1 text-steel-600">“{{ change.note }}”</p>{% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+{% endblock %}
