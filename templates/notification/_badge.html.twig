@@ -1,3 +1,6 @@
-{# Okunmamış bildirim rozeti. Değişkenler: unread (int), class (konum için ek sınıflar). unread_controller.js dakikada bir günceller. #}
+{#
+    Okunmamış bildirim rozeti. Değişkenler: unread (int), class (konum için ek sınıflar). unread_controller.js dakikada bir günceller.
+    Görünürlük tek sınıfla: 0 ise "hidden", değilse "inline-flex" (ikisi birlikte olursa inline-flex gizlemeyi ezer).
+#}
 <span data-unread-badge data-unread-target="badge"
-      class="inline-flex min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold leading-5 text-white tabular-nums {{ class|default('') }}{{ unread == 0 ? ' hidden' }}">{{ unread > 99 ? '99+' : unread }}</span>
+      class="{{ unread == 0 ? 'hidden' : 'inline-flex' }} min-w-5 items-center justify-center rounded-full bg-danger px-1.5 text-xs font-bold leading-5 text-white tabular-nums {{ class|default('') }}">{{ unread > 99 ? '99+' : unread }}</span>

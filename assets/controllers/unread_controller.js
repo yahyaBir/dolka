@@ -28,6 +28,7 @@ export default class extends Controller {
             this.badgeTargets.forEach((badge) => {
                 badge.textContent = unread > 99 ? '99+' : String(unread);
                 badge.classList.toggle('hidden', unread === 0);
+                badge.classList.toggle('inline-flex', unread !== 0);
             });
         } catch {
             // Ağ hatası: bir sonraki turda tekrar denenir.

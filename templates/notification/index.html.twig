@@ -24,7 +24,8 @@
                 {% for n in notifications %}
                     {% set c = n.comment %}
                     <li data-test="notification" data-unread="{{ n.read ? 'false' : 'true' }}">
-                        <a href="{{ path('app_notification_open', {id: n.id}) }}"
+                        {# Turbo'suz: yönlendirmedeki #yorum-… korunsun, sayfa yoruma kaysın. #}
+                        <a href="{{ path('app_notification_open', {id: n.id}) }}" data-turbo="false"
                            class="flex gap-3 px-4 py-3 hover:bg-steel-100 {{ n.read ? '' : 'bg-brand-soft/60' }}">
                             <span class="mt-2 size-2 shrink-0 rounded-full {{ n.read ? 'bg-transparent' : 'bg-brand' }}" aria-hidden="true"></span>
                             <span class="min-w-0 flex-1">

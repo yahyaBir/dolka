@@ -1,4 +1,7 @@
-{# Görev ya da alt görevin yorumları. Değişkenler: comments (Comment listesi, eskiden yeniye), add_url (yazma adresi). #}
+{#
+    Görev ya da alt görevin yorumları. Değişkenler: comments (Comment listesi, eskiden yeniye), add_url (yazma adresi).
+    Yazma formu Turbo'suz gönderilir: Turbo yönlendirmedeki #yorum-… kısmını düşürür, tarayıcı ise yeni yoruma kaydırır.
+#}
 <section id="yorumlar" class="mt-10 scroll-mt-20" aria-labelledby="yorumlar-baslik">
     <h2 id="yorumlar-baslik" class="font-display text-2xl font-bold">Yorumlar</h2>
     <div class="mt-4 overflow-hidden rounded-md border border-steel-300 bg-white">
@@ -11,7 +14,7 @@
                 {% endfor %}
             </div>
         {% endif %}
-        <form id="yorum-yaz" method="post" action="{{ add_url }}" class="border-t border-steel-200 bg-steel-100 p-4">
+        <form id="yorum-yaz" method="post" action="{{ add_url }}" data-turbo="false" class="border-t border-steel-200 bg-steel-100 p-4">
             <input type="hidden" name="_token" value="{{ csrf_token('comment_add') }}">
             {{ include('comment/_textarea.html.twig', {id: 'yorum-metni'}) }}
             <div class="mt-3 flex justify-end">
