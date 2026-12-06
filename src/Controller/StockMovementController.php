@@ -23,6 +23,8 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class StockMovementController extends AbstractController
 {
     /** URL'deki tür => [hareket türü, sayfa başlığı, düğme] */
+    private const SUBMISSIONS = 'stock_movement_submissions';
+
     private const KINDS = [
         'giris' => [MovementType::In, 'Stok girişi', 'Girişi kaydet'],
         'cikis' => [MovementType::Out, 'Stok çıkışı', 'Çıkışı kaydet'],
@@ -50,8 +52,16 @@ final class StockMovementController extends AbstractController
                 $error = 'Oturum süresi dolmuş olabilir, formu tekrar gönderin.';
             } elseif (!$item->isActive()) {
                 $error = 'Pasif karta hareket girilemez; önce kartı aktif yapın.';
+            } elseif (!$this->claimSubmission($request)) {
+                // Aynı form ikinci kez gönderildi (çift dokunma, geri tuşu): hareket bir kez kaydedilir.
+                $this->addFlash('success', sprintf('Bu %s zaten kaydedildi.', mb_strtolower($type->label())));
+
+                return $this->redirectToRoute('app_stock_show', ['code' => $item->getCode()], Response::HTTP_SEE_OTHER);
             } else {
                 $error = $this->apply($stock, $item, $type, $values, $user, $kind);
+                if (null !== $error) {
+                    $this->releaseSubmission($request);
+                }
                 if (null === $error) {
                     $this->addFlash('success', sprintf('%s kaydedildi: %s → %s %s.', $type->label(), $item->getCode(), Quantity::format($item->getQuantity()), $item->getUnit()->symbol()));
 
@@ -67,7 +77,33 @@ final class StockMovementController extends AbstractController
             'button' => $button,
             'values' => $values,
             'error' => $error,
+            'submission' => $request->request->getString('submission') ?: bin2hex(random_bytes(12)),
         ], new Response(null, null === $error ? 200 : 422));
+    }
+
+    /** Formun tek kullanımlık kimliğini oturumda işaretler; daha önce kullanıldıysa false. */
+    private function claimSubmission(Request $request): bool
+    {
+        $id = $request->request->getString('submission');
+        if (!preg_match('/^[0-9a-f]{24}$/', $id)) {
+            return true; // Eski sekmeden gelen kimliksiz form: engellemeyiz.
+        }
+        $session = $request->getSession();
+        $used = $session->get(self::SUBMISSIONS, []);
+        if (in_array($id, $used, true)) {
+            return false;
+        }
+        $session->set(self::SUBMISSIONS, array_slice([...$used, $id], -30));
+
+        return true;
+    }
+
+    /** Kayıt başarısız olduysa aynı formla düzeltip tekrar gönderilebilsin. */
+    private function releaseSubmission(Request $request): void
+    {
+        $id = $request->request->getString('submission');
+        $session = $request->getSession();
+        $session->set(self::SUBMISSIONS, array_values(array_diff($session->get(self::SUBMISSIONS, []), [$id])));
     }
 
     /** @param array{quantity: string, note: string} $values Hata mesajı veya başarıda null. */
@@ -81,10 +117,13 @@ final class StockMovementController extends AbstractController
             if ('' === $values['note']) {
                 return 'Düzeltmenin sebebini not olarak yazın.';
             }
-            $change = bcsub($quantity, $item->getQuantity(), Quantity::SCALE);
-            if (0 === bccomp($change, '0', Quantity::SCALE)) {
-                return 'Yazdığınız miktar mevcut miktarla aynı; düzeltme gerekmiyor.';
+            try {
+                $stock->adjustTo($item, $quantity, $user, $values['note']);
+            } catch (\InvalidArgumentException $e) {
+                return $e->getMessage();
             }
+
+            return null;
         } else {
             if (bccomp($quantity, '0', Quantity::SCALE) <= 0) {
                 return 'Miktar sıfırdan büyük olmalı.';

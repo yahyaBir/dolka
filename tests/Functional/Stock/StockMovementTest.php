@@ -41,6 +41,36 @@ final class StockMovementTest extends DatabaseTestCase
         return $this->em->getRepository(StockMovement::class)->findBy([], ['id' => 'DESC']);
     }
 
+    public function testResubmittedFormIsRecordedOnce(): void
+    {
+        $this->client->loginUser($this->clerk);
+        $crawler = $this->client->request('GET', '/stok/SAC-0001/hareket/cikis');
+        $form = $crawler->selectButton('Çıkışı kaydet')->form(['quantity' => '3']);
+
+        $this->client->submit($form);
+        self::assertResponseRedirects('/stok/SAC-0001', 303);
+        $this->client->followRedirect();
+        $this->client->submit($form); // çift dokunma: aynı form kimliği
+        self::assertResponseRedirects('/stok/SAC-0001', 303);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role="status"]', 'zaten kaydedildi');
+
+        self::assertCount(2, $this->movements(), 'Açılış + tek çıkış');
+        self::assertSame('7.000', $this->reload($this->item)->getQuantity());
+    }
+
+    public function testFailedSubmissionCanBeCorrectedAndResent(): void
+    {
+        $this->client->loginUser($this->clerk);
+        $crawler = $this->client->request('GET', '/stok/SAC-0001/hareket/cikis');
+        $this->client->submit($crawler->selectButton('Çıkışı kaydet')->form(['quantity' => '50']));
+        self::assertResponseStatusCodeSame(422);
+
+        $this->client->submitForm('Çıkışı kaydet', ['quantity' => '4']);
+        self::assertResponseRedirects('/stok/SAC-0001', 303);
+        self::assertSame('6.000', $this->reload($this->item)->getQuantity());
+    }
+
     public function testWorkerCannotRecordMovements(): void
     {
         $this->client->loginUser($this->makeUser('usta'));
