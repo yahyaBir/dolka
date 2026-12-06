@@ -163,6 +163,60 @@ final class SubTaskApprovalTest extends DatabaseTestCase
         self::assertResponseStatusCodeSame(403);
     }
 
+    private function approveWith(string $used): void
+    {
+        $this->client->loginUser($this->admin);
+        $this->client->request('GET', $this->url());
+        $this->client->submitForm('Onayla ve stoktan düş', [$this->field($this->material) => $used]);
+        self::assertResponseRedirects();
+    }
+
+    private function reopen(): void
+    {
+        $crawler = $this->client->request('GET', '/alt-gorevler/'.$this->subTask->getId());
+        $form = $crawler->filter('form[action$="/islem/reopen"]')->form(['note' => 'Ölçü hatalı, tekrar kaynak']);
+        $this->client->submit($form);
+        $this->client->followRedirect();
+    }
+
+    public function testReopenReturnsConsumedStock(): void
+    {
+        $this->approveWith('12,5');
+        self::assertSame('7.500', $this->reload($this->sheet)->getQuantity());
+
+        $this->reopen();
+
+        self::assertSame(WorkStatus::InProgress, $this->reload($this->subTask)->getStatus());
+        self::assertSame('20.000', $this->reload($this->sheet)->getQuantity());
+        $material = $this->reload($this->material);
+        self::assertFalse($material->isConsumed());
+        self::assertTrue($material->isEditable());
+        $returns = $this->em->getRepository(StockMovement::class)->findBy(['type' => MovementType::Return]);
+        self::assertCount(1, $returns);
+        self::assertSame('12.500', $returns[0]->getChange());
+        self::assertSame($this->subTask->getId(), $returns[0]->getSubTask()?->getId());
+    }
+
+    public function testReopenAfterZeroUsageWritesNoMovement(): void
+    {
+        $this->approveWith('0');
+        $before = $this->em->getRepository(StockMovement::class)->count([]);
+
+        $this->reopen();
+
+        self::assertSame(WorkStatus::InProgress, $this->reload($this->subTask)->getStatus());
+        self::assertSame($before, $this->em->getRepository(StockMovement::class)->count([]));
+        self::assertFalse($this->reload($this->material)->isConsumed());
+    }
+
+    public function testMovementHistoryLinksToSubTask(): void
+    {
+        $this->approveWith('4');
+        $this->client->request('GET', '/stok/'.$this->sheet->getCode());
+
+        self::assertSelectorExists('[data-test="movements"] a[href="/alt-gorevler/'.$this->subTask->getId().'"]');
+    }
+
     public function testBoardCardPointsDoneColumnToApproveScreen(): void
     {
         $this->client->loginUser($this->admin);

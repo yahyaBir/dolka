@@ -1,0 +1,6 @@
+{# Hareket notu; İşte kullanım / İade hareketinde ilgili alt göreve bağlantı. Değişken: m (StockMovement) #}
+{% if m.subTask %}
+    <a href="{{ path('app_subtask_show', {id: m.subTask.id}) }}" class="text-brand hover:underline">{{ m.note ?? m.subTask.title }}</a>
+{%- else -%}
+    {{ m.note ?? '' }}
+{%- endif %}

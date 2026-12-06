@@ -152,6 +152,10 @@ final class SubTaskTransitioner
             if ($consumes) {
                 $this->stock->consumeMaterials($subTask, $usedQuantities, $user);
             }
+            if ('reopen' === $transition) {
+                // Yeniden açılan işin düşülmüş malzemeleri stoğa döner ve tekrar düzenlenebilir olur.
+                $this->stock->returnMaterials($subTask, $user);
+            }
             $this->transition($subTask, $transition, $user, $note);
             $connection->commit();
         } catch (\Throwable $e) {
