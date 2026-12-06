@@ -13,8 +13,13 @@ php bin/console tailwind:build          # CSS'i üret (geliştirirken: --watch)
 php bin/console doctrine:database:create
 php bin/console doctrine:migrations:migrate
 php bin/console app:user:create admin "Ad Soyad" --admin   # ilk yönetici
-php -S 127.0.0.1:8000 -t public bin/dev-router.php
+php -d upload_max_filesize=20M -d post_max_size=210M -S 127.0.0.1:8000 -t public bin/dev-router.php
 ```
+
+Dosya ekleri `var/uploads/attachments/` altında saklanır (public/ dışında, yalnızca girişle indirilir).
+Dosya başına 20 MB, tek seferde 10 dosya: PHP'nin `upload_max_filesize` ve `post_max_size` ayarları
+en az bu kadar olmalı (yukarıdaki komut gibi ya da php.ini'de). Canlıda web sunucusunun gövde sınırı da
+(ör. nginx `client_max_body_size 210m`) buna göre ayarlanmalı.
 
 ## Testler
 

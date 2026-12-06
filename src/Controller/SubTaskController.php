@@ -6,6 +6,7 @@ use App\Entity\SubTask;
 use App\Entity\Task;
 use App\Entity\User;
 use App\Form\SubTaskType;
+use App\Repository\AttachmentRepository;
 use App\Repository\StatusChangeRepository;
 use App\Repository\TaskMaterialRepository;
 use App\Service\TaskStatusCalculator;
@@ -45,12 +46,13 @@ final class SubTaskController extends AbstractController
     }
 
     #[Route('/alt-gorevler/{id}', name: 'app_subtask_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(SubTask $subTask, StatusChangeRepository $changes, TaskMaterialRepository $materials): Response
+    public function show(SubTask $subTask, StatusChangeRepository $changes, TaskMaterialRepository $materials, AttachmentRepository $attachments): Response
     {
         return $this->render('subtask/show.html.twig', [
             'subtask' => $subTask,
             'history' => $changes->findForSubTask($subTask),
             'materials' => $materials->findBySubTask($subTask),
+            'attachments' => $attachments->findForSubTask($subTask),
         ]);
     }
 

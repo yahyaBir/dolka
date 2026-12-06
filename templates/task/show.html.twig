@@ -54,4 +54,6 @@
             {{ include('task/_materials.html.twig', {materials: task.materials, manage: is_granted('ROLE_DEPO') and task.project.status.open}) }}
         </div>
     </section>
+
+    {{ include('_partials/attachments.html.twig', {attachments: attachments, upload_url: path('app_attachment_upload_task', {id: task.id})}) }}
 {% endblock %}

@@ -1,0 +1,52 @@
+{#
+    Görev ya da alt görevin dosyaları. Değişkenler: attachments (Attachment listesi), upload_url (yükleme adresi).
+    Kurallar (tür, boyut, adet) AttachmentStorage'da; buradaki metin onları anlatır.
+#}
+<section id="dosyalar" class="mt-10 scroll-mt-20" aria-labelledby="dosyalar-baslik">
+    <h2 id="dosyalar-baslik" class="font-display text-2xl font-bold">Dosyalar</h2>
+    <p class="mt-1 text-sm text-steel-500">PDF, Word, Excel, CSV, JPG ya da PNG · dosya başına en fazla 20 MB · tek seferde en çok 10 dosya.</p>
+
+    <div class="mt-4 overflow-hidden rounded-md border border-steel-300 bg-white">
+        {% if attachments is empty %}
+            <p class="px-4 py-5 text-steel-500">Henüz dosya yüklenmedi.</p>
+        {% else %}
+            <ul class="divide-y divide-steel-200">
+                {% for a in attachments %}
+                    <li class="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3" data-test="attachment">
+                        <span class="text-steel-500">{{ include('_partials/icon.html.twig', {name: 'file'}) }}</span>
+                        <div class="min-w-0 flex-1 basis-56">
+                            <a href="{{ path('app_attachment_download', {id: a.id}) }}" class="break-all font-medium hover:text-brand"
+                               {% if a.inline %}target="_blank" rel="noopener"{% endif %} data-turbo="false">{{ a.originalName }}</a>
+                            <p class="text-sm text-steel-500">
+                                <span class="uppercase">{{ a.extension }}</span> · {{ a.size|file_size }}
+                                · {{ a.uploadedBy ? a.uploadedBy.fullName : 'Silinmiş kullanıcı' }}
+                                · <time datetime="{{ a.createdAt|date('c') }}">{{ a.createdAt|date('d.m.Y H:i') }}</time>
+                            </p>
+                        </div>
+                        {% if a.isOwnedBy(app.user) or is_granted('ROLE_ADMIN') %}
+                            <form method="post" action="{{ path('app_attachment_delete', {id: a.id}) }}"
+                                  data-turbo-confirm="&quot;{{ a.originalName }}&quot; silinsin mi?">
+                                <input type="hidden" name="_token" value="{{ csrf_token('attachment_delete_' ~ a.id) }}">
+                                <button type="submit" class="btn btn--ghost px-2 text-danger" title="Sil">
+                                    {{ include('_partials/icon.html.twig', {name: 'trash'}) }}<span class="sr-only">{{ a.originalName }} dosyasını sil</span>
+                                </button>
+                            </form>
+                        {% endif %}
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <form method="post" action="{{ upload_url }}" enctype="multipart/form-data"
+              class="flex flex-wrap items-center gap-3 border-t border-steel-200 bg-steel-100 px-4 py-3">
+            <input type="hidden" name="_token" value="{{ csrf_token('attachment_upload') }}">
+            <label class="sr-only" for="dosya-sec">Dosya seç</label>
+            <input id="dosya-sec" type="file" name="files[]" multiple required
+                   accept=".pdf,.doc,.docx,.xls,.xlsx,.csv,.jpg,.jpeg,.png"
+                   class="min-w-0 flex-1 text-sm file:mr-3 file:rounded file:border-0 file:bg-white file:px-3 file:py-2 file:font-medium">
+            <button type="submit" class="btn btn--outline">
+                {{ include('_partials/icon.html.twig', {name: 'paperclip'}) }}Yükle
+            </button>
+        </form>
+    </div>
+</section>
