@@ -29,7 +29,7 @@
         </p>
     {% endif %}
 
-    <form method="post" id="count-form" class="mt-4" novalidate>
+    <form method="post" id="count-form" class="mt-4" novalidate data-controller="submit-once" data-action="submit->submit-once#lock">
         <ul class="divide-y divide-steel-200 rounded-md border border-steel-300 bg-white" data-test="lines">
             {% for line in count.lines %}
                 {% set item = line.item %}
@@ -40,6 +40,8 @@
                         <p class="font-semibold">{{ item.name }}</p>
                     </div>
                     {% if count.open %}
+                        {# Sayfa açıldığında kutuda görünen değer: yalnızca değiştirilen satırlar kaydedilir. #}
+                        <input type="hidden" name="shown[{{ line.id }}]" value="{{ shown[line.id] ?? (line.counted ? line.countedQuantity|qty : '') }}">
                         <label class="block">
                             <span class="sr-only">{{ item.name }} sayılan miktar</span>
                             <span class="flex items-center gap-2">
@@ -77,11 +79,13 @@
 
     {% if count.open %}
         <div class="mt-8 flex flex-wrap gap-3 border-t border-steel-200 pt-6">
-            <form method="post" action="{{ path('app_count_complete', {id: count.id}) }}" onsubmit="return confirm('Sayım onaylansın mı? {{ count.differenceLines }} kartın miktarı sayılan değere göre değişecek.')">
+            <form method="post" action="{{ path('app_count_complete', {id: count.id}) }}" data-controller="submit-once" data-action="submit->submit-once#lock"
+                  data-submit-once-confirm-value="Sayım onaylansın mı? {{ count.differenceLines }} kartın miktarı sayılan değere göre değişecek.">
                 <input type="hidden" name="_token" value="{{ csrf_token('count_close_' ~ count.id) }}">
                 <button type="submit" class="btn btn--dark" {{ counted == 0 ? 'disabled' }}>Sayımı onayla</button>
             </form>
-            <form method="post" action="{{ path('app_count_cancel', {id: count.id}) }}" onsubmit="return confirm('Sayım iptal edilsin mi? Stoğa dokunulmaz.')">
+            <form method="post" action="{{ path('app_count_cancel', {id: count.id}) }}" data-controller="submit-once" data-action="submit->submit-once#lock"
+                  data-submit-once-confirm-value="Sayım iptal edilsin mi? Stoğa dokunulmaz.">
                 <input type="hidden" name="_token" value="{{ csrf_token('count_close_' ~ count.id) }}">
                 <button type="submit" class="btn btn--ghost text-danger">Sayımı iptal et</button>
             </form>

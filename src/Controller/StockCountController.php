@@ -35,9 +35,13 @@ final class StockCountController extends AbstractController
             if (!$this->isCsrfTokenValid('count_open', (string) $request->request->get('_token'))) {
                 $error = 'Oturum süresi dolmuş olabilir, tekrar deneyin.';
             } else {
-                $categoryId = (string) $request->request->get('kategori');
+                $categoryId = trim((string) $request->request->get('kategori'));
                 $category = ctype_digit($categoryId) ? $categories->find((int) $categoryId) : null;
                 try {
+                    if ('' !== $categoryId && (null === $category || !$category->isActive())) {
+                        // Seçilen kategori yoksa sessizce tüm depoyu açmak yerine durdururuz.
+                        throw new \InvalidArgumentException('Seçilen kategori bulunamadı; listeden tekrar seçin.');
+                    }
                     $count = $this->service->open($user, $category, (string) $request->request->get('note'));
                     $this->addFlash('success', sprintf('Sayım #%d başlatıldı (%d kart).', $count->getId(), $count->getLines()->count()));
 
@@ -61,14 +65,19 @@ final class StockCountController extends AbstractController
         $count = $this->find($id);
         $errors = [];
         $values = [];
+        $shown = null;
+        $failed = false;
 
         if ($request->isMethod('POST')) {
+            // Girilenler her durumda forma geri basılır; uzun bir sayım oturum düştü diye kaybolmaz.
+            $values = self::scalars($request->request->all('counted'));
+            $shown = $request->request->has('shown') ? self::scalars($request->request->all('shown')) : null;
             if (!$this->isCsrfTokenValid('count_'.$id, (string) $request->request->get('_token'))) {
-                $this->addFlash('error', 'Oturum süresi dolmuş olabilir, tekrar deneyin.');
+                $this->addFlash('error', 'Oturum süresi dolmuş olabilir; yazdıklarınız duruyor, tekrar kaydedin.');
+                $failed = true;
             } else {
                 try {
-                    $values = array_map('strval', (array) $request->request->all('counted'));
-                    $errors = $this->service->record($count, $values, $user);
+                    $errors = $this->service->record($count, $values, $user, $shown);
                     if ([] === $errors) {
                         $this->addFlash('success', sprintf('Kaydedildi: %d / %d kart sayıldı.', $count->countedLines(), $count->getLines()->count()));
 
@@ -86,7 +95,20 @@ final class StockCountController extends AbstractController
             'count' => $count,
             'errors' => $errors,
             'values' => $values,
-        ], new Response(null, [] === $errors ? 200 : 422));
+            'shown' => $shown ?? [],
+        ], new Response(null, [] === $errors && !$failed ? 200 : 422));
+    }
+
+    /**
+     * Form dizisinden yalnızca düz metin değerleri alır (counted[5][]=x gibi iç içe girişler atlanır).
+     *
+     * @param array<mixed> $input
+     *
+     * @return array<int|string, string>
+     */
+    private static function scalars(array $input): array
+    {
+        return array_map('strval', array_filter($input, 'is_scalar'));
     }
 
     #[Route('/{id}/onayla', name: 'app_count_complete', requirements: ['id' => '\d+'], methods: ['POST'])]

@@ -88,7 +88,8 @@ final class StockCountServiceTest extends DatabaseTestCase
         }
 
         $this->service()->cancel($count, $clerk);
-        self::assertSame(CountStatus::Cancelled, $this->reload($count)->getStatus());
+        $count = $this->reload($count);
+        self::assertSame(CountStatus::Cancelled, $count->getStatus());
         $this->expectExceptionMessage('Bu sayım kapanmış');
         $this->service()->record($count, [], $clerk);
     }
@@ -114,6 +115,68 @@ final class StockCountServiceTest extends DatabaseTestCase
         }
         self::assertTrue($count->isOpen());
         self::assertSame('10.000', $a->getQuantity(), 'A için yazılan fark geri alındı');
-        self::assertSame('10.000', $this->reload($a)->getQuantity());
+
+        // Aynı EntityManager ile düzeltip tekrar denemek çalışmalı (geri alınan hareket bellekte kalmamalı).
+        $this->service()->record($count, [$ids['SAC-0002'] => '4'], $clerk);
+        self::assertSame(1, $this->service()->complete($count, $clerk));
+        self::assertSame('12.000', $this->reload($a)->getQuantity());
+        self::assertSame('4.000', $this->reload($b)->getQuantity());
+    }
+
+    public function testCountClosedByAnotherRequestIsNotAppliedTwice(): void
+    {
+        $clerk = $this->makeUser('depocu', User::ROLE_DEPO);
+        $category = $this->makeCategory();
+        $a = $this->makeStockItem($category, 'A', '10', $clerk);
+        $count = $this->service()->open($clerk, $category);
+        $this->service()->record($count, [$this->lineIds($count)['SAC-0001'] => '7'], $clerk);
+
+        // Bellekte açık görünen sayım, başka bir istekte (çift dokunma) onaylanıp kapandı.
+        $this->em->getConnection()->executeStatement("UPDATE stock_count SET status = 'completed' WHERE id = ?", [$count->getId()]);
+        self::assertTrue($count->isOpen());
+
+        foreach (['complete', 'cancel'] as $action) {
+            try {
+                $this->service()->$action($count, $clerk);
+                self::fail($action.' kapalı sayımda çalışmamalı');
+            } catch (\InvalidArgumentException $e) {
+                self::assertStringContainsString('Bu sayım kapanmış', $e->getMessage());
+            }
+        }
+        self::assertSame('10.000', $this->reload($a)->getQuantity(), 'Fark ikinci kez işlenmedi');
+    }
+
+    public function testStalePageDoesNotEraseAnotherCountersLines(): void
+    {
+        $clerk = $this->makeUser('depocu', User::ROLE_DEPO);
+        $category = $this->makeCategory();
+        $this->makeStockItem($category, 'A', '10', $clerk);
+        $this->makeStockItem($category, 'B', '5', $clerk);
+        $count = $this->service()->open($clerk, $category);
+        $ids = $this->lineIds($count);
+        $blank = [$ids['SAC-0001'] => '', $ids['SAC-0002'] => ''];
+
+        // Telefon 1 B'yi sayar; telefon 2 sayfayı daha önce açmıştı, yalnızca A'yı yazar.
+        $this->service()->record($count, [$ids['SAC-0001'] => '', $ids['SAC-0002'] => '6'], $clerk, $blank);
+        $this->service()->record($count, [$ids['SAC-0001'] => '9', $ids['SAC-0002'] => ''], $clerk, $blank);
+
+        $lines = $this->lineIds($count);
+        $counted = [];
+        foreach ($this->reload($count)->getLines() as $line) {
+            $counted[$line->getItem()->getCode()] = $line->getCountedQuantity();
+        }
+        self::assertSame(['SAC-0001' => '9.000', 'SAC-0002' => '6.000'], $counted);
+        self::assertCount(2, $lines);
+    }
+
+    public function testCountedQuantityHasAnUpperBound(): void
+    {
+        $clerk = $this->makeUser('depocu', User::ROLE_DEPO);
+        $this->makeStockItem($category = $this->makeCategory(), 'A', '1', $clerk);
+        $count = $this->service()->open($clerk, $category);
+        $id = $this->lineIds($count)['SAC-0001'];
+
+        self::assertSame([$id => 'Miktar çok büyük.'], $this->service()->record($count, [$id => '999999999999999'], $clerk));
+        self::assertSame(0, $count->countedLines());
     }
 }

@@ -44,7 +44,7 @@ class StockCount
     private ?\DateTimeImmutable $closedAt = null;
 
     /** @var Collection<int, StockCountLine> */
-    #[ORM\OneToMany(targetEntity: StockCountLine::class, mappedBy: 'count', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OneToMany(targetEntity: StockCountLine::class, mappedBy: 'count', cascade: ['persist', 'refresh'], orphanRemoval: true)]
     #[ORM\OrderBy(['id' => 'ASC'])]
     private Collection $lines;
 

@@ -21,7 +21,7 @@ final class StockCountScreenTest extends DatabaseTestCase
         $this->makeStockItem($category, 'DKP sac 3 mm', '4', $this->clerk);
     }
 
-    private function latestCount(): StockCount
+    private function latestCount(): ?StockCount
     {
         $this->em->clear();
 
@@ -95,6 +95,43 @@ final class StockCountScreenTest extends DatabaseTestCase
         $this->client->request('POST', '/stok/sayimlar/'.$id.'/onayla');
         self::assertResponseRedirects();
         self::assertSame(CountStatus::Cancelled, $this->latestCount()->getStatus(), 'CSRF olmadan ve kapalı sayımda işlem yok');
+    }
+
+    public function testExpiredSessionKeepsTypedCounts(): void
+    {
+        $this->client->loginUser($this->clerk);
+        $this->client->request('GET', '/stok/sayimlar');
+        $this->client->submitForm('Sayımı başlat');
+        $this->client->followRedirect();
+        $line = $this->latestCount()->getLines()[0]->getId();
+
+        $this->client->submitForm('Sayılanları kaydet', ["counted[$line]" => '8', '_token' => 'eski']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('[role="status"]', 'yazdıklarınız duruyor');
+        self::assertInputValueSame("counted[$line]", '8');
+        self::assertSame(0, $this->latestCount()->countedLines());
+    }
+
+    public function testMalformedInputIsIgnored(): void
+    {
+        $this->client->loginUser($this->clerk);
+        $crawler = $this->client->request('GET', '/stok/sayimlar');
+        $token = $crawler->filter('input[name="_token"]')->attr('value');
+
+        $this->client->request('POST', '/stok/sayimlar', ['kategori' => '999', '_token' => $token]);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Seçilen kategori bulunamadı');
+        self::assertNull($this->latestCount(), 'Tüm depo sayımı sessizce açılmaz');
+
+        $this->client->submitForm('Sayımı başlat');
+        $crawler = $this->client->followRedirect();
+        $count = $this->latestCount();
+        $this->client->request('POST', '/stok/sayimlar/'.$count->getId(), [
+            'counted' => [$count->getLines()[0]->getId() => ['x']],
+            '_token' => $crawler->filter('#count-form input[name="_token"]')->attr('value'),
+        ]);
+        self::assertResponseRedirects('/stok/sayimlar/'.$count->getId(), 303);
+        self::assertSame(0, $this->latestCount()->countedLines());
     }
 
     public function testUnknownCountIs404(): void
