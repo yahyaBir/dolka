@@ -19,6 +19,7 @@ use App\Service\ProjectCodeGenerator;
 use App\Service\TaskStatusCalculator;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Component\Security\Core\Authentication\Token\UsernamePasswordToken;
+use Doctrine\DBAL\Platforms\PostgreSQLPlatform;
 use Doctrine\ORM\Tools\SchemaTool;
 use Symfony\Bundle\FrameworkBundle\KernelBrowser;
 use Symfony\Bundle\FrameworkBundle\Test\WebTestCase;
@@ -40,10 +41,40 @@ abstract class DatabaseTestCase extends WebTestCase
         $this->client = static::createClient();
         $this->em = static::getContainer()->get(EntityManagerInterface::class);
 
-        $tool = new SchemaTool($this->em);
+        $this->resetDatabase();
+    }
+
+    /** Şema bu PHPUnit çalıştırmasında kuruldu mu (PostgreSQL'de her testte yeniden kurmak yerine tablolar boşaltılır). */
+    private static bool $schemaReady = false;
+
+    private function resetDatabase(): void
+    {
+        $conn = $this->em->getConnection();
         $meta = $this->em->getMetadataFactory()->getAllMetadata();
-        $tool->dropSchema($meta);
-        $tool->createSchema($meta);
+        $tool = new SchemaTool($this->em);
+
+        if (!$conn->getDatabasePlatform() instanceof PostgreSQLPlatform) {
+            $tool->dropSchema($meta);
+            $tool->createSchema($meta);
+
+            return;
+        }
+
+        if (!self::$schemaReady) {
+            // Önceki çalıştırmalardan (ya da migration'lardan) kalan her şeyi sil, şemayı entity'lerden kur.
+            $conn->executeStatement('DROP SCHEMA public CASCADE');
+            $conn->executeStatement('CREATE SCHEMA public');
+            $tool->createSchema($meta);
+            self::$schemaReady = true;
+
+            return;
+        }
+
+        $tables = array_unique(array_map(
+            static fn ($m) => $conn->quoteSingleIdentifier($m->getTableName()),
+            array_filter($meta, static fn ($m) => !$m->isMappedSuperclass && !$m->isEmbeddedClass),
+        ));
+        $conn->executeStatement('TRUNCATE '.implode(', ', $tables).' RESTART IDENTITY CASCADE');
     }
 
     protected function makeUser(string $username, string $role = User::ROLE_USER, bool $active = true, string $password = self::PASSWORD): User
