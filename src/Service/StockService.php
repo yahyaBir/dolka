@@ -15,9 +15,15 @@ use Psr\Clock\ClockInterface;
  * Stok miktarını değiştirmenin TEK yolu. Her değişim bir StockMovement yazar
  * (önceki/sonraki miktar, kim, ne zaman, not). Kayıtlı kartta satır kilidiyle çalışır:
  * aynı anda iki çıkış yapılsa bile miktar doğru hesaplanır.
+ *
+ * Reddedilen bir işlem (stok yetersiz vb.) EntityManager'ı kapatmaz; aynı istekte form tekrar
+ * gösterilebilir veya başka işlem yapılabilir (wrapInTransaction her hatada EM'i kapattığı için kullanılmaz).
  */
 final class StockService
 {
+    /** DECIMAL(14,3) sütununa sığan en büyük değer. */
+    public const MAX_QUANTITY = '99999999999.999';
+
     public function __construct(
         private readonly EntityManagerInterface $em,
         private readonly StockCodeGenerator $codes,
@@ -27,14 +33,16 @@ final class StockService
 
     /**
      * Yeni stok kartını kaydeder: kod verir, açılış miktarını "Açılış" hareketiyle yazar.
+     * $openingQuantity saklama biçiminde ("125.500") veya basit sayı olmalı; kullanıcı metni Quantity::fromInput ile çevrilir.
      *
      * @throws \InvalidArgumentException miktar geçersizse
      */
     public function create(StockItem $item, string $openingQuantity, User $user): void
     {
         $quantity = $this->normalize($item, $openingQuantity, allowNegative: false);
+        $this->assertFits($item, $quantity);
 
-        $this->em->wrapInTransaction(function () use ($item, $quantity, $user) {
+        $this->transactional(function () use ($item, $quantity, $user) {
             $this->codes->assign($item);
             $this->em->persist($item);
             $this->record($item, MovementType::Opening, $quantity, $user, null);
@@ -54,27 +62,54 @@ final class StockService
         }
         $change = $this->normalize($item, $change, allowNegative: true);
 
-        return $this->em->wrapInTransaction(function () use ($item, $type, $change, $user, $note) {
+        return $this->transactional(function () use ($item, $type, $change, $user, $note) {
             if (null !== $item->getId()) {
                 $this->em->lock($item, LockMode::PESSIMISTIC_WRITE);
                 $this->em->refresh($item);
             }
+            $after = bcadd($item->getQuantity(), $change, Quantity::SCALE);
+            if (bccomp($after, '0', Quantity::SCALE) < 0) {
+                throw new \InvalidArgumentException(sprintf(
+                    'Stok yetersiz: mevcut %s %s.',
+                    Quantity::format($item->getQuantity()),
+                    $item->getUnit()->symbol(),
+                ));
+            }
+            $this->assertFits($item, $after);
 
             return $this->record($item, $type, $change, $user, $note);
         });
+    }
+
+    /**
+     * Doğrulama hataları kartta veya hareket kaydında bir değişiklik yapılmadan atılır;
+     * geri alma yalnızca veritabanını etkiler, EntityManager açık kalır.
+     *
+     * @template T
+     *
+     * @param callable(): T $work
+     *
+     * @return T
+     */
+    private function transactional(callable $work): mixed
+    {
+        $connection = $this->em->getConnection();
+        $connection->beginTransaction();
+        try {
+            $result = $work();
+            $connection->commit();
+
+            return $result;
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+            throw $e;
+        }
     }
 
     private function record(StockItem $item, MovementType $type, string $change, User $user, ?string $note): StockMovement
     {
         $before = $item->getQuantity();
         $after = bcadd($before, $change, Quantity::SCALE);
-        if (bccomp($after, '0', Quantity::SCALE) < 0) {
-            throw new \InvalidArgumentException(sprintf(
-                'Stok yetersiz: mevcut %s %s.',
-                Quantity::format($before),
-                $item->getUnit()->symbol(),
-            ));
-        }
 
         $item->applyQuantity($after);
         $note = null === $note || '' === trim($note) ? null : mb_substr(trim($note), 0, 255);
@@ -83,6 +118,13 @@ final class StockService
         $this->em->flush();
 
         return $movement;
+    }
+
+    private function assertFits(StockItem $item, string $quantity): void
+    {
+        if (bccomp($quantity, self::MAX_QUANTITY, Quantity::SCALE) > 0) {
+            throw new \InvalidArgumentException(sprintf('Miktar çok büyük (en fazla %s %s).', Quantity::format(self::MAX_QUANTITY), $item->getUnit()->symbol()));
+        }
     }
 
     private function normalize(StockItem $item, string $input, bool $allowNegative): string
@@ -94,7 +136,7 @@ final class StockService
         if (!$allowNegative && bccomp($quantity, '0', Quantity::SCALE) < 0) {
             throw new \InvalidArgumentException('Miktar negatif olamaz.');
         }
-        if (bccomp(ltrim($quantity, '-'), '99999999999', Quantity::SCALE) > 0) {
+        if (bccomp(ltrim($quantity, '-'), self::MAX_QUANTITY, Quantity::SCALE) > 0) {
             throw new \InvalidArgumentException('Miktar çok büyük.');
         }
         if (!$item->getUnit()->allowsFraction() && !Quantity::isWhole($quantity)) {

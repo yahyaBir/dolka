@@ -66,6 +66,33 @@ final class StockServiceTest extends DatabaseTestCase
         self::assertCount(2, $this->movements());
     }
 
+    public function testRejectedChangeKeepsEntityManagerUsable(): void
+    {
+        $clerk = $this->makeUser('depocu', User::ROLE_DEPO);
+        $item = $this->makeStockItem($this->makeCategory(unit: Unit::Kilogram), 'DKP', '5', $clerk);
+
+        try {
+            $this->service()->change($item, MovementType::Out, '-6', $clerk);
+            self::fail('Stok yetersiz olmalı');
+        } catch (\InvalidArgumentException) {
+        }
+
+        self::assertTrue($this->em->isOpen(), 'Reddedilen işlem EntityManager\'ı kapatmamalı');
+        self::assertSame('5.000', $item->getQuantity(), 'Bellekteki miktar değişmemeli');
+        $this->service()->change($item, MovementType::Out, '-2', $clerk);
+        self::assertSame('3.000', $this->reload($item)->getQuantity());
+        self::assertCount(2, $this->movements());
+    }
+
+    public function testQuantityCannotExceedColumnSize(): void
+    {
+        $clerk = $this->makeUser('depocu', User::ROLE_DEPO);
+        $item = $this->makeStockItem($this->makeCategory(unit: Unit::Kilogram), 'DKP', '99999999999', $clerk);
+
+        $this->expectExceptionMessage('Miktar çok büyük');
+        $this->service()->change($item, MovementType::In, '1', $clerk);
+    }
+
     public function testInvalidQuantities(): void
     {
         $clerk = $this->makeUser('depocu', User::ROLE_DEPO);
