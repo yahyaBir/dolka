@@ -21,9 +21,16 @@
             </p>
         </div>
         {% if is_granted('ROLE_DEPO') %}
-            <a href="{{ path('app_stock_edit', {code: item.code}) }}" class="btn btn--outline">
-                {{ include('_partials/icon.html.twig', {name: 'edit'}) }}Düzenle
-            </a>
+            <div class="flex flex-wrap gap-2" data-test="movement-actions">
+                {% if item.active %}
+                    <a href="{{ path('app_stock_movement', {code: item.code, kind: 'giris'}) }}" class="btn btn--primary">Giriş</a>
+                    <a href="{{ path('app_stock_movement', {code: item.code, kind: 'cikis'}) }}" class="btn btn--outline">Çıkış</a>
+                    <a href="{{ path('app_stock_movement', {code: item.code, kind: 'duzeltme'}) }}" class="btn btn--outline">Düzeltme</a>
+                {% endif %}
+                <a href="{{ path('app_stock_edit', {code: item.code}) }}" class="btn btn--ghost">
+                    {{ include('_partials/icon.html.twig', {name: 'edit'}) }}Düzenle
+                </a>
+            </div>
         {% endif %}
     </div>
 

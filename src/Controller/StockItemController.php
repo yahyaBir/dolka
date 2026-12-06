@@ -29,7 +29,7 @@ use Symfony\Component\Security\Http\Attribute\IsGranted;
 final class StockItemController extends AbstractController
 {
     /** /stok/kategoriler, /stok/yeni gibi adreslerle çakışmaz. */
-    private const CODE = '[A-Z]{2,5}-\d{4,}';
+    public const CODE = '[A-Z]{2,5}-\d{4,}';
 
     public function __construct(private readonly EntityManagerInterface $em)
     {

@@ -91,6 +91,26 @@ final class StockService
      *
      * @return T
      */
+    /**
+     * Kartı sayılan/doğru miktara getirir. Fark, kart kilitlenip yeniden okunduktan sonra hesaplanır;
+     * böylece arada yapılan bir hareket hedefi kaydırmaz.
+     */
+    public function adjustTo(StockItem $item, string $target, User $user, ?string $note = null): StockMovement
+    {
+        $target = $this->normalize($item, $target, allowNegative: false);
+
+        return $this->transactional(function () use ($item, $target, $user, $note) {
+            $this->em->lock($item, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($item);
+            $change = bcsub($target, $item->getQuantity(), Quantity::SCALE);
+            if (0 === bccomp($change, '0', Quantity::SCALE)) {
+                throw new \InvalidArgumentException('Yazdığınız miktar mevcut miktarla aynı; düzeltme gerekmiyor.');
+            }
+
+            return $this->record($item, MovementType::Adjustment, $change, $user, $note);
+        });
+    }
+
     private function transactional(callable $work): mixed
     {
         $connection = $this->em->getConnection();

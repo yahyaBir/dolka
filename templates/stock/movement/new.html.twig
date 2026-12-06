@@ -1,0 +1,51 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ title }} · {{ item.code }}{% endblock %}
+
+{% block content %}
+    <nav aria-label="Konum" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-steel-500">
+        <a href="{{ path('app_stock_index') }}" class="hover:text-ink">Stok kartları</a>
+        <span aria-hidden="true">›</span>
+        <a href="{{ path('app_stock_show', {code: item.code}) }}" class="font-mono hover:text-ink">{{ item.code }}</a>
+    </nav>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">{{ title }}</h1>
+    <p class="mt-1 text-steel-600">{{ item.name }}</p>
+
+    <form method="post" class="mt-6 max-w-xl rounded-md border border-steel-300 bg-white p-5 sm:p-6" novalidate data-controller="submit-once" data-action="submit->submit-once#lock">
+        <p class="text-sm text-steel-500">Şu an depoda</p>
+        <p class="font-display text-3xl font-bold tabular-nums" data-test="current">{{ item.quantity|qty(item.unit) }}</p>
+
+        {% if error %}
+            <p class="mt-4 rounded-md border-l-4 border-danger bg-danger-soft px-4 py-3 font-medium text-danger" role="alert">{{ error }}</p>
+        {% endif %}
+
+        <div class="field mt-5">
+            <label for="quantity" class="mb-1.5 block font-semibold">
+                {{ kind == 'duzeltme' ? 'Doğru miktar' : (kind == 'giris' ? 'Giren miktar' : 'Çıkan miktar') }} ({{ item.unit.symbol }})
+            </label>
+            <input type="text" id="quantity" name="quantity" value="{{ values.quantity }}" inputmode="decimal" autocomplete="off" required autofocus class="input">
+            <p class="mt-1.5 text-sm text-steel-500">
+                {% if kind == 'duzeltme' %}
+                    Depoda gerçekte olan miktarı yazın; aradaki fark kaydedilir.
+                {% elseif kind == 'cikis' %}
+                    Stoktan düşülecek miktar. Mevcut miktardan fazla olamaz.
+                {% else %}
+                    Depoya eklenecek miktar. Örnek: 25 veya 12,5
+                {% endif %}
+            </p>
+        </div>
+
+        <div class="field mt-4">
+            <label for="note" class="mb-1.5 block font-semibold">Not{{ kind != 'duzeltme' ? ' (isteğe bağlı)' }}</label>
+            <input type="text" id="note" name="note" value="{{ values.note }}" maxlength="255" autocomplete="off" class="input"
+                   placeholder="{{ kind == 'giris' ? 'Örn. irsaliye no, tedarikçi' : (kind == 'cikis' ? 'Örn. hangi iş için' : 'Örn. hasarlı ürün ayrıldı') }}">
+        </div>
+
+        <input type="hidden" name="_token" value="{{ csrf_token('stock_movement') }}">
+        <input type="hidden" name="submission" value="{{ submission }}">
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+            <button type="submit" class="btn btn--primary">{{ button }}</button>
+            <a href="{{ path('app_stock_show', {code: item.code}) }}" class="btn btn--ghost">Vazgeç</a>
+        </div>
+    </form>
+{% endblock %}

@@ -69,8 +69,10 @@
                                 <a href="{{ path('app_supplier_index') }}" class="nav-link" {% if route starts with 'app_supplier_' %}aria-current="page"{% endif %}>
                                     {{ include('_partials/icon.html.twig', {name: 'truck'}) }}Tedarikçiler
                                 </a>
+                                <a href="{{ path('app_count_index') }}" class="nav-link" {% if route starts with 'app_count_' %}aria-current="page"{% endif %}>
+                                    {{ include('_partials/icon.html.twig', {name: 'clipboard'}) }}Sayım
+                                </a>
                             {% endif %}
-                            <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'clipboard'}) }}Sayım</span>
                         </div>
 
                         {% if is_granted('ROLE_ADMIN') %}
