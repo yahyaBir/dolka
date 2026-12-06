@@ -14,6 +14,7 @@ use Doctrine\ORM\Mapping as ORM;
  */
 #[ORM\Entity(repositoryClass: StockMovementRepository::class, readOnly: true)]
 #[ORM\Index(name: 'idx_stock_movement_item', columns: ['item_id', 'created_at'])]
+#[ORM\Index(name: 'idx_stock_movement_subtask', columns: ['sub_task_id'])]
 class StockMovement
 {
     #[ORM\Id]
@@ -40,6 +41,10 @@ class StockMovement
         private ?string $note,
         #[ORM\Column]
         private \DateTimeImmutable $createdAt,
+        /** İşte kullanım / iade hareketinde ilgili alt görev. */
+        #[ORM\ManyToOne]
+        #[ORM\JoinColumn(onDelete: 'SET NULL')]
+        private ?SubTask $subTask = null,
     ) {
     }
 
@@ -52,4 +57,5 @@ class StockMovement
     public function getUser(): ?User { return $this->user; }
     public function getNote(): ?string { return $this->note; }
     public function getCreatedAt(): \DateTimeImmutable { return $this->createdAt; }
+    public function getSubTask(): ?SubTask { return $this->subTask; }
 }

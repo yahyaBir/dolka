@@ -135,7 +135,7 @@
                             <td class="whitespace-nowrap text-right font-semibold tabular-nums {{ negative ? 'text-danger' : 'text-ok' }}">{{ negative ? '−' : '+' }}{{ m.change|trim('-', 'left')|qty(item.unit) }}</td>
                             <td class="whitespace-nowrap text-right tabular-nums">{{ m.quantityAfter|qty(item.unit) }}</td>
                             <td class="text-steel-600">{{ m.user ? m.user.fullName : '—' }}</td>
-                            <td class="text-steel-600">{{ m.note ?? '' }}</td>
+                            <td class="text-steel-600">{{ include('stock/item/_movement_note.html.twig', {m: m}) }}</td>
                         </tr>
                     {% endfor %}
                 </tbody>
@@ -155,7 +155,7 @@
                         <span>{{ m.createdAt|date('d.m.Y H:i') }}{{ m.user ? ' · ' ~ m.user.fullName }}</span>
                         <span class="tabular-nums">Sonra: {{ m.quantityAfter|qty(item.unit) }}</span>
                     </span>
-                    {% if m.note %}<span class="mt-1 block text-sm text-steel-600">{{ m.note }}</span>{% endif %}
+                    {% if m.note or m.subTask %}<span class="mt-1 block text-sm text-steel-600">{{ include('stock/item/_movement_note.html.twig', {m: m}) }}</span>{% endif %}
                 </li>
             {% endfor %}
         </ul>

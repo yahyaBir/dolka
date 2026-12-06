@@ -5,7 +5,8 @@
 {% set task = subtask.task %}
 {% set targets = {} %}
 {% for to, t in subtask_drop_targets(subtask) %}
-    {% set targets = targets|merge({(to): {url: path('app_subtask_transition', {id: subtask.id, transition: t.transition}), label: t.label, note: t.note}}) %}
+    {% set url = t.screen ? path('app_subtask_approve', {id: subtask.id}) : path('app_subtask_transition', {id: subtask.id, transition: t.transition}) %}
+    {% set targets = targets|merge({(to): {url: url, label: t.label, note: t.note, screen: t.screen}}) %}
 {% endfor %}
 {% set movable = targets is not empty %}
 <li class="board-card {{ movable ? 'board-card--movable' : 'board-card--locked' }} {{ subtask.overdue ? 'board-card--overdue' }}"

@@ -12,6 +12,7 @@ use App\Service\StockService;
 use App\Entity\Project;
 use App\Entity\SubTask;
 use App\Entity\Task;
+use App\Entity\TaskMaterial;
 use App\Entity\User;
 use App\Enum\ProjectStatus;
 use App\Enum\WorkStatus;
@@ -176,6 +177,16 @@ abstract class DatabaseTestCase extends WebTestCase
         $this->em->flush();
 
         return $sub;
+    }
+
+    /** Alt göreve (ve onun görevine) malzeme bağlar. $planned saklama biçiminde ("10" / "2.500"). */
+    protected function makeMaterial(SubTask $subTask, StockItem $item, string $planned = '1', ?User $by = null): TaskMaterial
+    {
+        $material = new TaskMaterial($subTask->getTask(), $item, $subTask, $planned, $by ?? $subTask->getTask()->getCreatedBy(), new \DateTimeImmutable());
+        $this->em->persist($material);
+        $this->em->flush();
+
+        return $material;
     }
 
     /** Servis testlerinde workflow guard'larının (is_granted, user) göreceği oturum. */

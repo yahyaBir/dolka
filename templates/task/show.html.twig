@@ -37,4 +37,21 @@
     <div class="mt-4 overflow-hidden rounded-md border border-steel-300 bg-white">
         {{ include('task/_subtasks.html.twig', {task: task}) }}
     </div>
+
+    <section id="malzemeler" class="mt-10" aria-labelledby="malzemeler-baslik">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <div>
+                <h2 id="malzemeler-baslik" class="font-display text-2xl font-bold">Malzemeler</h2>
+                <p class="mt-1 text-sm text-steel-500">Alt görev onaylanınca kullanılan miktar stoktan düşülür.</p>
+            </div>
+            {% if is_granted('ROLE_DEPO') and task.project.status.open %}
+                <a href="{{ path('app_task_material_new', {id: task.id}) }}" class="btn btn--primary">
+                    {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Malzeme ekle
+                </a>
+            {% endif %}
+        </div>
+        <div class="mt-4 overflow-hidden rounded-md border border-steel-300 bg-white">
+            {{ include('task/_materials.html.twig', {materials: task.materials, manage: is_granted('ROLE_DEPO') and task.project.status.open}) }}
+        </div>
+    </section>
 {% endblock %}

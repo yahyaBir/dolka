@@ -1,0 +1,10 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Malzemeyi düzenle · {{ task.project.code }} #{{ task.number }}{% endblock %}
+
+{% block content %}
+    {{ include('task/_breadcrumb.html.twig', {task: task, link_task: true}) }}
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Malzemeyi düzenle</h1>
+    <p class="mt-1 mb-8 text-steel-500">#{{ task.number }} {{ task.title }} · {{ material.item.code }} {{ material.item.name }}</p>
+    {{ include('task_material/_form.html.twig', {button_label: 'Kaydet'}) }}
+{% endblock %}
