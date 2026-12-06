@@ -3,8 +3,10 @@
 namespace App\Twig;
 
 use App\Entity\User;
+use App\Repository\NotificationRepository;
 use App\Repository\UserRepository;
 use App\Service\MentionParser;
+use Symfony\Bundle\SecurityBundle\Security;
 use Twig\Attribute\AsTwigFilter;
 use Twig\Attribute\AsTwigFunction;
 
@@ -16,8 +18,20 @@ final class CollaborationExtension
     /** @var array<string, User>|null kullanıcı adı => aktif kullanıcı (istek boyunca bir kez yüklenir) */
     private ?array $activeUsers = null;
 
-    public function __construct(private readonly UserRepository $users)
+    public function __construct(
+        private readonly UserRepository $users,
+        private readonly NotificationRepository $notifications,
+        private readonly Security $security,
+    ) {
+    }
+
+    /** Giriş yapmış kişinin okunmamış bildirim sayısı (zil rozeti). */
+    #[AsTwigFunction('unread_notifications')]
+    public function unreadNotifications(): int
     {
+        $user = $this->security->getUser();
+
+        return $user instanceof User ? $this->notifications->countUnread($user) : 0;
     }
 
     /** {{ attachment.size|file_size }} → "820 B", "14 KB", "2,4 MB" */

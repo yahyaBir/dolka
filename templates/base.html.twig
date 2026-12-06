@@ -19,7 +19,8 @@
     <body class="{% block body_class %}{% endblock %}">
         {% block body %}
             {% set route = app.current_route %}
-            <div class="min-h-dvh lg:pl-64" data-controller="sidebar">
+            {% set unread = app.user ? unread_notifications() : 0 %}
+            <div class="min-h-dvh lg:pl-64" data-controller="sidebar unread" data-unread-url-value="{{ app.user ? path('app_notification_count') }}">
                 {# Yan menü #}
                 <aside id="sidebar"
                        class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-ink text-white transition-transform duration-200 lg:translate-x-0"
@@ -38,6 +39,10 @@
                         <div class="space-y-1">
                             <a href="{{ path('app_dashboard') }}" class="nav-link" {% if route == 'app_dashboard' %}aria-current="page"{% endif %}>
                                 {{ include('_partials/icon.html.twig', {name: 'dashboard'}) }}Genel bakış
+                            </a>
+                            <a href="{{ path('app_notification_index') }}" class="nav-link" {% if route starts with 'app_notification_' %}aria-current="page"{% endif %}>
+                                {{ include('_partials/icon.html.twig', {name: 'bell'}) }}Bildirimler
+                                {{ include('notification/_badge.html.twig', {unread: unread, class: 'ml-auto'}) }}
                             </a>
                         </div>
 
@@ -110,7 +115,13 @@
                     <button type="button" class="btn btn--ghost px-2" data-action="sidebar#open" aria-controls="sidebar">
                         {{ include('_partials/icon.html.twig', {name: 'menu'}) }}<span class="sr-only">Menüyü aç</span>
                     </button>
-                    <span class="font-display text-lg font-bold">{{ block('title') }}</span>
+                    <span class="min-w-0 truncate font-display text-lg font-bold">{{ block('title') }}</span>
+                    {% if app.user %}
+                        <a href="{{ path('app_notification_index') }}" class="btn btn--ghost relative ml-auto px-2" aria-label="Bildirimler">
+                            {{ include('_partials/icon.html.twig', {name: 'bell'}) }}
+                            {{ include('notification/_badge.html.twig', {unread: unread, class: 'absolute -right-0.5 -top-0.5'}) }}
+                        </a>
+                    {% endif %}
                 </header>
 
                 <main class="{% block main_class %}mx-auto max-w-6xl{% endblock %} px-4 py-6 sm:px-8 lg:py-10">
