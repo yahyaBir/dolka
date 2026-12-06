@@ -28,6 +28,11 @@ php -S 127.0.0.1:8000 -t public bin/dev-router.php
 
 Tüm PHP testleri: `php bin/phpunit`
 
+PHP testleri PostgreSQL'de çalışır: `.env.test.local` içine geliştirmedeki `DATABASE_URL`'i yazın; testler `_test` ekli
+veritabanını kullanır (ilk kez: `APP_ENV=test php bin/console doctrine:database:create`). Şema her çalıştırmada bir kez kurulur,
+her testten önce tablolar boşaltılır. `MigrationsTest`, migration'ların entity'lerle aynı şemayı kurduğunu doğrular.
+Şema değişikliğinde: `php bin/console doctrine:migrations:diff` ile migration üretip gözden geçirin.
+
 E2E ilk kurulum: `npm install && npx playwright install chromium`.
 E2E testleri uygulamayı `e2e` ortamında, ayrı bir veritabanıyla (`var/e2e.db`) 8020 portunda kendisi başlatır.
 Hata olursa rapor: `npm run test:e2e:report`.
