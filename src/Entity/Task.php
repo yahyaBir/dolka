@@ -61,12 +61,18 @@ class Task
     #[ORM\OrderBy(['position' => 'ASC', 'id' => 'ASC'])]
     private Collection $subTasks;
 
+    /** @var Collection<int, TaskMaterial> */
+    #[ORM\OneToMany(targetEntity: TaskMaterial::class, mappedBy: 'task', cascade: ['persist'], orphanRemoval: true)]
+    #[ORM\OrderBy(['id' => 'ASC'])]
+    private Collection $materials;
+
     public function __construct(Project $project, User $createdBy)
     {
         $this->project = $project;
         $this->createdBy = $createdBy;
         $this->createdAt = new \DateTimeImmutable();
         $this->subTasks = new ArrayCollection();
+        $this->materials = new ArrayCollection();
         $project->addTask($this);
     }
 
@@ -121,6 +127,25 @@ class Task
     public function removeSubTask(SubTask $subTask): static
     {
         $this->subTasks->removeElement($subTask);
+
+        return $this;
+    }
+
+    /** @return Collection<int, TaskMaterial> */
+    public function getMaterials(): Collection { return $this->materials; }
+
+    public function addMaterial(TaskMaterial $material): static
+    {
+        if (!$this->materials->contains($material)) {
+            $this->materials->add($material);
+        }
+
+        return $this;
+    }
+
+    public function removeMaterial(TaskMaterial $material): static
+    {
+        $this->materials->removeElement($material);
 
         return $this;
     }
