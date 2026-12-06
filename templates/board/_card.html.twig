@@ -1,0 +1,47 @@
+{#
+    Pano kartı. Değişkenler: subtask, show_project (ortak panoda proje kodu da gösterilir).
+    data-targets: kartın bırakılabileceği sütunlar → işlem adresi; boşsa kart kilitlidir (taşınamaz).
+#}
+{% set task = subtask.task %}
+{% set targets = {} %}
+{% for to, t in subtask_drop_targets(subtask) %}
+    {% set targets = targets|merge({(to): {url: path('app_subtask_transition', {id: subtask.id, transition: t.transition}), label: t.label, note: t.note}}) %}
+{% endfor %}
+{% set movable = targets is not empty %}
+<li class="board-card {{ movable ? 'board-card--movable' : 'board-card--locked' }} {{ subtask.overdue ? 'board-card--overdue' }}"
+    data-card
+    data-id="{{ subtask.id }}"
+    data-title="{{ subtask.title }}"
+    data-targets="{{ targets|json_encode }}"
+    data-token="{{ movable ? csrf_token('subtask_transition_' ~ subtask.id) }}"
+    {% if not movable %}aria-disabled="true"{% endif %}>
+    <p class="truncate text-xs text-steel-500">
+        {% if show_project %}<span class="font-semibold text-steel-600">{{ subtask.project.code }}</span> · {% endif %}#{{ task.number }} {{ task.title }}
+    </p>
+    <h3 class="mt-0.5 font-semibold leading-snug">
+        <a href="{{ path('app_subtask_show', {id: subtask.id}) }}" class="hover:underline" draggable="false">{{ subtask.title }}</a>
+    </h3>
+
+    {% if subtask.statusNote and subtask.status.value in ['on_hold', 'in_progress'] %}
+        <p class="mt-2 line-clamp-2 text-xs {{ subtask.status.value == 'on_hold' ? 'text-warn-ink' : 'text-danger' }}" title="{{ subtask.statusNote }}">
+            {{ subtask.status.value == 'on_hold' ? 'Bekleme sebebi' : 'Geri gönderildi' }}: {{ subtask.statusNote }}
+        </p>
+    {% endif %}
+
+    {% set urgent = task.priority.value in ['high', 'urgent'] %}
+    {% if urgent or subtask.dueDate %}
+        <p class="mt-1.5 text-xs">
+            {% if urgent %}<span class="priority--{{ task.priority.value }}">{{ task.priority.label }}</span>{% if subtask.dueDate %} · {% endif %}{% endif %}
+            {% if subtask.dueDate %}<span class="text-steel-500">Termin</span> {{ include('_partials/due_date.html.twig', {item: subtask}) }}{% endif %}
+        </p>
+    {% endif %}
+
+    <div class="mt-2 flex items-center gap-2 text-xs">
+        {% if subtask.assignee %}
+            <span class="flex size-6 shrink-0 items-center justify-center rounded-full bg-steel-200 text-[0.65rem] font-bold text-steel-600" aria-hidden="true">{{ subtask.assignee.initials }}</span>
+            <span class="truncate text-steel-600">{{ subtask.assignee.fullName }}</span>
+        {% else %}
+            <span class="text-steel-500">Atanmadı</span>
+        {% endif %}
+    </div>
+</li>

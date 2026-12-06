@@ -84,7 +84,7 @@
             {% for user in users %}
                 <li>
                     <a href="{{ path('app_user_edit', {id: user.id}) }}" class="flex items-center gap-3 px-4 py-3 active:bg-steel-50">
-                        <span class="flex size-10 shrink-0 items-center justify-center rounded-full {{ user.active ? 'bg-slate-ink text-white' : 'bg-steel-200 text-steel-500' }} font-display font-bold">{{ user.initials }}</span>
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-full {{ user.active ? 'bg-ink text-white' : 'bg-steel-200 text-steel-500' }} font-display font-bold">{{ user.initials }}</span>
                         <span class="min-w-0 flex-1">
                             <span class="block truncate font-semibold">{{ user.fullName }}</span>
                             <span class="block truncate text-sm text-steel-500">{{ user.department ? user.department.label : user.username }}</span>

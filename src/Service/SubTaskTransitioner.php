@@ -62,6 +62,33 @@ final class SubTaskTransitioner
         return array_filter(self::TRANSITIONS, static fn (string $name) => in_array($name, $enabled, true), ARRAY_FILTER_USE_KEY);
     }
 
+    /**
+     * Panoda kartın bırakılabileceği sütunlar: hedef statü => geçiş adı.
+     * İptal ve iptali geri alma panoda sürüklenerek yapılmaz (iptal sütunu yok).
+     *
+     * @return array<string, array{transition: string, label: string, tone: string, note: bool}>
+     *               örn. ['in_progress' => ['transition' => 'start', 'label' => 'Başla', …]]
+     */
+    public function dropTargets(SubTask $subTask): array
+    {
+        if (!$subTask->getProject()->getStatus()->isOpen()) {
+            return [];
+        }
+
+        $targets = [];
+        foreach ($this->workflow->getEnabledTransitions($subTask) as $transition) {
+            $name = $transition->getName();
+            if (!isset(self::TRANSITIONS[$name]) || in_array($name, ['cancel', 'restore'], true)) {
+                continue;
+            }
+            foreach ($transition->getTos() as $to) {
+                $targets[$to] ??= ['transition' => $name] + self::TRANSITIONS[$name];
+            }
+        }
+
+        return $targets;
+    }
+
     public static function requiresNote(string $transition): bool
     {
         return self::TRANSITIONS[$transition]['note'] ?? false;

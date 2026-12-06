@@ -3,7 +3,7 @@
 {% block title %}{{ original_name }}{% endblock %}
 
 {% block content %}
-    <a href="{{ path('app_machine_type_index') }}" class="text-sm font-medium text-steel-500 hover:text-slate-ink">Makine tipleri</a>
+    <a href="{{ path('app_machine_type_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Makine tipleri</a>
     <h1 class="mt-1 mb-8 font-display text-3xl font-bold sm:text-4xl">{{ original_name }}</h1>
 
     {{ form_start(form, {attr: {class: 'max-w-xl', novalidate: 'novalidate'}}) }}

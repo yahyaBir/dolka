@@ -1,11 +1,11 @@
 {# Projeler › PRJ-… › #N. Değişkenler: task, link_task (bool, son öğe bağlantı mı) #}
 <nav aria-label="Konum" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-steel-500">
-    <a href="{{ path('app_project_index') }}" class="hover:text-slate-ink">Projeler</a>
+    <a href="{{ path('app_project_index') }}" class="hover:text-ink">Projeler</a>
     <span aria-hidden="true">›</span>
-    <a href="{{ path('app_project_show', {code: task.project.code}) }}" class="font-mono hover:text-slate-ink">{{ task.project.code }}</a>
+    <a href="{{ path('app_project_show', {code: task.project.code}) }}" class="font-mono hover:text-ink">{{ task.project.code }}</a>
     <span aria-hidden="true">›</span>
     {% if link_task|default(false) %}
-        <a href="{{ path('app_task_show', {id: task.id}) }}" class="hover:text-slate-ink">#{{ task.number }}</a>
+        <a href="{{ path('app_task_show', {id: task.id}) }}" class="hover:text-ink">#{{ task.number }}</a>
     {% else %}
         <span aria-current="page">#{{ task.number }}</span>
     {% endif %}

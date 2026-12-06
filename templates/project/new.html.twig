@@ -3,7 +3,7 @@
 {% block title %}Proje ekle{% endblock %}
 
 {% block content %}
-    <a href="{{ path('app_project_index') }}" class="text-sm font-medium text-steel-500 hover:text-slate-ink">Projeler</a>
+    <a href="{{ path('app_project_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Projeler</a>
     <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Proje ekle</h1>
     <p class="mt-1 mb-8 text-steel-500">Proje kodu (PRJ-yıl-sıra) kaydedince otomatik verilir.</p>
     {{ include('project/_form.html.twig', {button_label: 'Projeyi oluştur', cancel_url: path('app_project_index')}) }}

@@ -22,7 +22,7 @@
             <div class="min-h-dvh lg:pl-64" data-controller="sidebar">
                 {# Yan menü #}
                 <aside id="sidebar"
-                       class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-slate-ink text-white transition-transform duration-200 lg:translate-x-0"
+                       class="fixed inset-y-0 left-0 z-40 flex w-64 -translate-x-full flex-col bg-ink text-white transition-transform duration-200 lg:translate-x-0"
                        data-sidebar-target="panel">
                     <div class="flex h-16 items-center justify-between px-5">
                         <a href="{{ path('app_dashboard') }}" class="flex items-baseline gap-2">
@@ -49,7 +49,9 @@
                             <a href="{{ path('app_project_index') }}" class="nav-link" {% if route starts with 'app_project_' or route starts with 'app_task_' or route starts with 'app_subtask_' %}aria-current="page"{% endif %}>
                                 {{ include('_partials/icon.html.twig', {name: 'folder'}) }}Projeler
                             </a>
-                            <span class="nav-link nav-link--soon">{{ include('_partials/icon.html.twig', {name: 'board'}) }}Pano</span>
+                            <a href="{{ path('app_board') }}" class="nav-link" {% if route == 'app_board' %}aria-current="page"{% endif %}>
+                                {{ include('_partials/icon.html.twig', {name: 'board'}) }}Pano
+                            </a>
                         </div>
 
                         <div class="space-y-1">
@@ -73,7 +75,7 @@
 
                     {% if app.user %}
                         <div class="flex items-center gap-3 border-t border-white/10 px-5 py-4">
-                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-signal font-display font-bold text-slate-deep">{{ app.user.initials }}</span>
+                            <span class="flex size-10 shrink-0 items-center justify-center rounded-full bg-brand font-display font-bold text-white">{{ app.user.initials }}</span>
                             <div class="min-w-0 flex-1">
                                 <p class="truncate font-semibold">{{ app.user.fullName }}</p>
                                 <p class="truncate text-sm text-steel-400">{{ app.user.department ? app.user.department.label : app.user.primaryRoleLabel }}</p>
@@ -86,7 +88,7 @@
                 </aside>
 
                 {# Mobil menü arka planı #}
-                <div class="fixed inset-0 z-30 hidden bg-slate-deep/50 lg:hidden" data-sidebar-target="backdrop" data-action="click->sidebar#close"></div>
+                <div class="fixed inset-0 z-30 hidden bg-ink-deep/50 lg:hidden" data-sidebar-target="backdrop" data-action="click->sidebar#close"></div>
 
                 {# Mobil üst çubuk #}
                 <header class="sticky top-0 z-20 flex h-14 items-center gap-2 border-b border-steel-300 bg-white px-3 lg:hidden">
@@ -96,7 +98,7 @@
                     <span class="font-display text-lg font-bold">{{ block('title') }}</span>
                 </header>
 
-                <main class="mx-auto max-w-6xl px-4 py-6 sm:px-8 lg:py-10">
+                <main class="{% block main_class %}mx-auto max-w-6xl{% endblock %} px-4 py-6 sm:px-8 lg:py-10">
                     {% for type, messages in app.flashes %}
                         {% for message in messages %}
                             <div class="mb-6 rounded-md border-l-4 px-4 py-3 font-medium {{ type == 'success' ? 'border-ok bg-ok-soft text-ok' : 'border-danger bg-danger-soft text-danger' }}" role="status">{{ message }}</div>
