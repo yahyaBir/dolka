@@ -26,8 +26,15 @@ final class WorkflowExtension
     /**
      * Panoda kartın sürüklenebileceği sütunlar (hedef statü => geçiş).
      *
-     * @return array<string, array{transition: string, label: string, tone: string, note: bool}>
+     * @return array<string, array{transition: string, screen: bool, label: string, tone: string, note: bool}>
      */
+    /** Onay, malzemeler için kullanılan miktarların girildiği ekrandan mı yapılmalı. */
+    #[AsTwigFunction('subtask_needs_approval_screen')]
+    public function subtaskNeedsApprovalScreen(SubTask $subTask): bool
+    {
+        return $this->transitioner->requiresApprovalScreen($subTask);
+    }
+
     #[AsTwigFunction('subtask_drop_targets')]
     public function subtaskDropTargets(SubTask $subTask): array
     {

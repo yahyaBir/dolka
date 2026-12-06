@@ -7,7 +7,9 @@ use App\Entity\SubTask;
 use App\Entity\User;
 use App\Enum\ProjectStatus;
 use App\Enum\WorkStatus;
+use App\Exception\InsufficientStockException;
 use App\Exception\TransitionNotAllowedException;
+use App\Repository\TaskMaterialRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\OptimisticLockException;
 use Psr\Clock\ClockInterface;
@@ -43,6 +45,8 @@ final class SubTaskTransitioner
         private readonly EntityManagerInterface $em,
         private readonly TaskStatusCalculator $taskStatus,
         private readonly ClockInterface $clock,
+        private readonly StockService $stock,
+        private readonly TaskMaterialRepository $materials,
     ) {
     }
 
@@ -66,7 +70,7 @@ final class SubTaskTransitioner
      * Panoda kartın bırakılabileceği sütunlar: hedef statü => geçiş adı.
      * İptal ve iptali geri alma panoda sürüklenerek yapılmaz (iptal sütunu yok).
      *
-     * @return array<string, array{transition: string, label: string, tone: string, note: bool}>
+     * @return array<string, array{transition: string, screen: bool, label: string, tone: string, note: bool}>
      *               örn. ['in_progress' => ['transition' => 'start', 'label' => 'Başla', …]]
      */
     public function dropTargets(SubTask $subTask): array
@@ -76,13 +80,16 @@ final class SubTaskTransitioner
         }
 
         $targets = [];
+        $screen = null;
         foreach ($this->workflow->getEnabledTransitions($subTask) as $transition) {
             $name = $transition->getName();
             if (!isset(self::TRANSITIONS[$name]) || in_array($name, ['cancel', 'restore'], true)) {
                 continue;
             }
+            // screen: işlem bir ekranda tamamlanır (malzemeli onay); pano o ekrana gider.
+            $isScreen = 'approve' === $name && ($screen ??= [] !== $this->materials->findPendingBySubTask($subTask));
             foreach ($transition->getTos() as $to) {
-                $targets[$to] ??= ['transition' => $name] + self::TRANSITIONS[$name];
+                $targets[$to] ??= ['transition' => $name, 'screen' => $isScreen] + self::TRANSITIONS[$name];
             }
         }
 
@@ -95,9 +102,12 @@ final class SubTaskTransitioner
     }
 
     /**
+     * @param array<int, string>|null $usedQuantities onayda malzeme id => kullanılan miktar (saklama biçimi); malzemesi olan alt görevde zorunlu
+     *
      * @throws TransitionNotAllowedException
+     * @throws InsufficientStockException malzemelerden biri için stok yetmiyorsa (hiçbir şey değişmez)
      */
-    public function apply(SubTask $subTask, string $transition, User $user, ?string $note = null): void
+    public function apply(SubTask $subTask, string $transition, User $user, ?string $note = null, ?array $usedQuantities = null): void
     {
         if (!isset(self::TRANSITIONS[$transition])) {
             throw new TransitionNotAllowedException('Bilinmeyen işlem.');
@@ -129,6 +139,41 @@ final class SubTaskTransitioner
             throw new TransitionNotAllowedException('Açıklama en fazla 255 karakter olabilir.');
         }
 
+        // Malzemeli onay yalnızca onay ekranından (kullanılan miktarlarla) yapılır.
+        $consumes = 'approve' === $transition && (null !== $usedQuantities || [] !== $this->materials->findPendingBySubTask($subTask));
+        if ($consumes && null === $usedQuantities) {
+            throw new TransitionNotAllowedException('Bu alt görevin malzemeleri var; onay ekranından kullanılan miktarları girerek onaylayın.');
+        }
+
+        // Statü ve stok birlikte değişir ya da hiçbiri değişmez.
+        $connection = $this->em->getConnection();
+        $connection->beginTransaction();
+        try {
+            if ($consumes) {
+                $this->stock->consumeMaterials($subTask, $usedQuantities, $user);
+            }
+            $this->transition($subTask, $transition, $user, $note);
+            $connection->commit();
+        } catch (\Throwable $e) {
+            $connection->rollBack();
+
+            throw match (true) {
+                $e instanceof OptimisticLockException => new TransitionNotAllowedException('Bu alt görev siz işlem yaparken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.', previous: $e),
+                $e instanceof InsufficientStockException, $e instanceof TransitionNotAllowedException => $e,
+                $e instanceof \InvalidArgumentException => new TransitionNotAllowedException($e->getMessage(), previous: $e),
+                default => $e,
+            };
+        }
+    }
+
+    /** Malzemeli onayda onay ekranı gerekir (genel işlem adresi reddeder). */
+    public function requiresApprovalScreen(SubTask $subTask): bool
+    {
+        return $this->workflow->can($subTask, 'approve') && [] !== $this->materials->findPendingBySubTask($subTask);
+    }
+
+    private function transition(SubTask $subTask, string $transition, User $user, ?string $note): void
+    {
         $from = $subTask->getStatus();
         $this->workflow->apply($subTask, $transition);
         $to = $subTask->getStatus();
@@ -150,10 +195,6 @@ final class SubTaskTransitioner
             $project->setStatus(ProjectStatus::InProduction);
         }
 
-        try {
-            $this->em->flush();
-        } catch (OptimisticLockException) {
-            throw new TransitionNotAllowedException('Bu alt görev siz işlem yaparken başka biri tarafından değiştirildi. Sayfayı yenileyip tekrar deneyin.');
-        }
+        $this->em->flush();
     }
 }

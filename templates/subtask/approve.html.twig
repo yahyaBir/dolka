@@ -1,0 +1,62 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Onayla · {{ subtask.title }} · {{ subtask.task.project.code }} #{{ subtask.task.number }}{% endblock %}
+
+{% block content %}
+    {{ include('task/_breadcrumb.html.twig', {task: subtask.task, link_task: true}) }}
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Onayla ve malzemeleri düş</h1>
+    <p class="mt-1 text-steel-600">{{ subtask.title }} · #{{ subtask.task.number }} {{ subtask.task.title }}</p>
+    <p class="mt-3 mb-6 max-w-2xl text-steel-500">
+        Her malzeme için gerçekte kullanılan miktarı yazın. Önerilen değer planlanan miktardır; hiç kullanılmadıysa 0 yazın.
+        Onaylayınca alt görev tamamlanır ve bu miktarlar stoktan düşülür.
+    </p>
+
+    {% if shortages is not empty %}
+        <div class="form-alert max-w-2xl" role="alert">
+            <p class="font-semibold">Stok yetersiz — onay yapılmadı, hiçbir şey değişmedi.</p>
+            <ul class="mt-1 list-disc pl-5">
+                {% for s in shortages %}
+                    {% set item = s.material.item %}
+                    <li>{{ item.code }} {{ item.name }} — gereken {{ s.needed|qty(item.unit) }}, mevcut {{ s.available|qty(item.unit) }}</li>
+                {% endfor %}
+            </ul>
+            <p class="mt-1 font-normal">Stok girişi yapın ya da kullanılan miktarı düzeltin.</p>
+        </div>
+    {% endif %}
+
+    <form method="post" class="max-w-2xl" novalidate data-controller="submit-once" data-action="submit->submit-once#lock">
+        <div class="overflow-hidden rounded-md border border-steel-300 bg-white">
+            <ul class="divide-y divide-steel-200">
+                {% for m in materials %}
+                    {% set item = m.item %}
+                    {% set short = shortages|filter(s => s.material.id == m.id) is not empty %}
+                    <li class="grid gap-3 px-4 py-4 sm:grid-cols-[1fr_12rem] sm:items-center">
+                        <div class="min-w-0">
+                            <p class="font-medium"><span class="text-steel-500 tabular-nums">{{ item.code }}</span> {{ item.name }}</p>
+                            <p class="text-sm tabular-nums text-steel-500">
+                                Planlanan {{ m.plannedQuantity|qty(item.unit) }} ·
+                                <span class="{{ short ? 'font-semibold text-danger' }}">Stokta {{ item.quantity|qty(item.unit) }}</span>
+                            </p>
+                        </div>
+                        <div class="{{ errors[m.id] is defined or short ? 'field--error' }}">
+                            <label class="field__label sm:sr-only" for="used-{{ m.id }}">Kullanılan ({{ item.unit.symbol }})</label>
+                            <div class="flex items-center gap-2">
+                                <input id="used-{{ m.id }}" name="used[{{ m.id }}]" value="{{ values[m.id] }}" class="input text-right tabular-nums"
+                                       inputmode="decimal" autocomplete="off" required
+                                       {% if errors[m.id] is defined %}aria-invalid="true" aria-describedby="used-{{ m.id }}-error"{% endif %}>
+                                <span class="w-10 text-sm text-steel-500">{{ item.unit.symbol }}</span>
+                            </div>
+                            {% if errors[m.id] is defined %}<p id="used-{{ m.id }}-error" class="field__errors">{{ errors[m.id] }}</p>{% endif %}
+                        </div>
+                    </li>
+                {% endfor %}
+            </ul>
+        </div>
+
+        <input type="hidden" name="_token" value="{{ csrf_token('subtask_approve_' ~ subtask.id) }}">
+        <div class="mt-6 flex flex-wrap gap-3">
+            <button type="submit" class="btn btn--primary">Onayla ve stoktan düş</button>
+            <a href="{{ path('app_subtask_show', {id: subtask.id}) }}" class="btn btn--ghost">Vazgeç</a>
+        </div>
+    </form>
+{% endblock %}

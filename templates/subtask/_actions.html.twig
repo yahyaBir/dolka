@@ -10,7 +10,10 @@
         {% for name, action in actions %}
             {% set btn_class = 'btn ' ~ (action.tone == 'primary' ? 'btn--primary' : (action.tone == 'danger' ? 'btn--ghost text-danger hover:bg-danger-soft hover:text-danger' : 'btn--outline')) ~ (size == 'lg' and action.tone == 'primary' ? ' flex-1 text-base' : (size == 'sm' ? ' min-h-9 px-3 text-sm' : '')) %}
             {% set form_url = path('app_subtask_transition', {id: subtask.id, transition: name}) %}
-            {% if action.note %}
+            {% if name == 'approve' and subtask_needs_approval_screen(subtask) %}
+                {# Malzemeli onay: kullanılan miktarlar onay ekranında girilir. #}
+                <a href="{{ path('app_subtask_approve', {id: subtask.id}) }}" class="{{ btn_class }} {{ size == 'lg' and action.tone == 'primary' ? 'flex-1' }}">{{ action.label }}</a>
+            {% elseif action.note %}
                 <details class="group {{ size == 'lg' ? 'w-full' }}">
                     <summary class="{{ btn_class }} cursor-pointer list-none [&::-webkit-details-marker]:hidden">{{ action.label }}</summary>
                     <form method="post" action="{{ form_url }}" class="mt-2 w-full min-w-64 rounded-md border border-steel-300 bg-white p-3">

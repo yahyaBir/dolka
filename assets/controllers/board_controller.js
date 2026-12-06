@@ -73,6 +73,12 @@ export default class extends Controller {
             this.revert();
             return;
         }
+        if (target.screen) {
+            // İşlem bir ekranda tamamlanır (malzemeli onay): kartı yerine koyup o ekrana git.
+            this.revert();
+            window.Turbo ? window.Turbo.visit(target.url) : (window.location.href = target.url);
+            return;
+        }
         if (target.note) {
             this.askNote(card, target);
             return;
