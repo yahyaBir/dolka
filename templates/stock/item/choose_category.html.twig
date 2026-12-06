@@ -1,0 +1,41 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Stok kartı ekle{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_stock_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Stok kartları</a>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Stok kartı ekle</h1>
+
+    {% if categories is empty %}
+        <div class="mt-8 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+            <p class="font-display text-xl font-semibold">Önce bir kategori gerekli</p>
+            <p class="mt-2 text-steel-500">Her stok kartı bir kategoriye (Sac, Mil, Pnömatik…) bağlıdır. Kategori, stok kodunun başını ve teknik özellik alanlarını belirler.</p>
+            <div class="mt-4 flex flex-wrap justify-center gap-3">
+                <a href="{{ path('app_category_new') }}" class="btn btn--primary">
+                    {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Kategori ekle
+                </a>
+                <a href="{{ path('app_category_index') }}" class="btn btn--ghost">Kategoriler</a>
+            </div>
+        </div>
+    {% else %}
+        <p class="mt-1 text-steel-500">1. adım: Malzemenin kategorisini seçin. Kategori sonradan değiştirilemez.</p>
+
+        <ul class="mt-8 grid gap-3 sm:grid-cols-2 lg:grid-cols-3" data-test="category-choices">
+            {% for c in categories %}
+                <li>
+                    <a href="{{ path('app_stock_new', {kategori: c.id}) }}"
+                       class="flex h-full min-h-20 flex-col rounded-md border border-steel-300 bg-white p-4 transition-colors hover:border-brand hover:bg-brand-soft active:bg-brand-soft">
+                        <span class="flex items-baseline justify-between gap-3">
+                            <span class="font-display text-lg font-semibold">{{ c.name }}</span>
+                            <span class="font-mono text-sm text-steel-500">{{ c.prefix }}-…</span>
+                        </span>
+                        {% if c.attributes|length > 0 %}
+                            <span class="mt-1 text-sm text-steel-600">{{ c.attributes|map(a => a.name)|join(', ') }}</span>
+                        {% endif %}
+                        <span class="mt-auto pt-2 text-sm text-steel-500">Birim: {{ c.defaultUnit.label|lower }}</span>
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+{% endblock %}

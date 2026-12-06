@@ -3,6 +3,7 @@
 namespace App\Repository;
 
 use App\Entity\User;
+use App\Util\TurkishText;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -35,17 +36,19 @@ class UserRepository extends ServiceEntityRepository implements PasswordUpgrader
     {
         $qb = $this->createQueryBuilder('u')->orderBy('u.active', 'DESC')->addOrderBy('u.fullName', 'ASC');
 
-        if ($q) {
-            $qb->andWhere("LOWER(u.fullName) LIKE :q ESCAPE '!' OR LOWER(u.username) LIKE :q ESCAPE '!'")
-                ->setParameter('q', '%'.strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
-        }
         if ('active' === $status) {
             $qb->andWhere('u.active = true');
         } elseif ('inactive' === $status) {
             $qb->andWhere('u.active = false');
         }
+        $users = $qb->getQuery()->getResult();
 
-        return $qb->getQuery()->getResult();
+        // Metin araması PHP'de: SQL LOWER() Türkçe I/ı/İ harflerini doğru çevirmiyor.
+        if ($q) {
+            $users = array_values(array_filter($users, static fn (User $u) => TurkishText::matches($q, $u->getFullName(), $u->getUsername())));
+        }
+
+        return $users;
     }
 
     /**

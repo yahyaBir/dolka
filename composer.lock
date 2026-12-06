@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "50f26032e7d2f7a9ceef9fb668eddb2f",
+    "content-hash": "2fced4f70e25dccda9bb143cfe8af273",
     "packages": [
         {
             "name": "composer/semver",
@@ -10724,6 +10724,7 @@
     "prefer-lowest": false,
     "platform": {
         "php": ">=8.2",
+        "ext-bcmath": "*",
         "ext-ctype": "*",
         "ext-iconv": "*"
     },

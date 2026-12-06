@@ -1,0 +1,66 @@
+{# Stok kartı formu. Değişkenler: form, category, button_label, cancel_url #}
+{{ form_start(form, {attr: {class: 'max-w-3xl', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+
+    <fieldset class="rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Malzeme</legend>
+        {{ form_row(form.name) }}
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.brand) }}
+            {{ form_row(form.partNumber) }}
+        </div>
+        {{ form_row(form.supplier) }}
+    </fieldset>
+
+    {% if category.attributes|length > 0 %}
+        <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+            <legend class="px-2 font-display text-lg font-semibold">Teknik özellikler</legend>
+            <div class="grid gap-x-5 sm:grid-cols-2">
+                {% for attr in category.attributes %}
+                    {{ form_row(form['attr_' ~ attr.id]) }}
+                {% endfor %}
+            </div>
+        </fieldset>
+    {% endif %}
+
+    <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Depo</legend>
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.unit) }}
+            {% if form.openingQuantity is defined %}
+                {{ form_row(form.openingQuantity) }}
+            {% elseif item is defined %}
+                <div class="field">
+                    <span class="field__label">Depodaki miktar</span>
+                    <p class="flex min-h-11 items-center rounded-md border border-steel-200 bg-steel-50 px-3 font-semibold tabular-nums" data-test="quantity-readonly">{{ item.quantity|qty(item.unit) }}</p>
+                    <p class="field__help">Miktar burada değiştirilmez; yalnızca stok giriş/çıkışı ve sayımla değişir.</p>
+                </div>
+            {% endif %}
+            {{ form_row(form.criticalLevel) }}
+            {{ form_row(form.location) }}
+        </div>
+    </fieldset>
+
+    {% if form.unitPrice is defined %}
+        <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+            <legend class="px-2 font-display text-lg font-semibold">Fiyat</legend>
+            <div class="grid gap-x-5 sm:grid-cols-[2fr_1fr]">
+                {{ form_row(form.unitPrice) }}
+                {{ form_row(form.currency) }}
+            </div>
+        </fieldset>
+    {% endif %}
+
+    <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Notlar</legend>
+        {{ form_row(form.description) }}
+        {% if form.active is defined %}{{ form_row(form.active) }}{% endif %}
+    </fieldset>
+
+    {{ form_rest(form) }}
+
+    <div class="mt-6 flex flex-wrap gap-3">
+        <button type="submit" class="btn btn--primary">{{ button_label }}</button>
+        <a href="{{ cancel_url }}" class="btn btn--ghost">Vazgeç</a>
+    </div>
+{{ form_end(form) }}

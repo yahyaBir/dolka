@@ -1,0 +1,12 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ original_name }}{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_category_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Stok kategorileri</a>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">{{ original_name }}</h1>
+    <p class="mt-1 mb-8 text-steel-500">
+        {% if item_count > 0 %}Bu kategoride {{ item_count }} stok kartı var.{% else %}Bu kategoride henüz stok kartı yok.{% endif %}
+    </p>
+    {{ include('stock/category/_form.html.twig', {button_label: 'Değişiklikleri kaydet'}) }}
+{% endblock %}

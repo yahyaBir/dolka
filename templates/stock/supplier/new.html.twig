@@ -1,0 +1,9 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Tedarikçi ekle{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_supplier_index') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Tedarikçiler</a>
+    <h1 class="mt-1 mb-8 font-display text-3xl font-bold sm:text-4xl">Tedarikçi ekle</h1>
+    {{ include('stock/supplier/_form.html.twig', {button_label: 'Tedarikçiyi ekle'}) }}
+{% endblock %}

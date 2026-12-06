@@ -1,0 +1,22 @@
+{{ form_start(form, {attr: {class: 'max-w-2xl', novalidate: 'novalidate'}}) }}
+    {{ form_errors(form) }}
+
+    <fieldset class="rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        <legend class="px-2 font-display text-lg font-semibold">Firma</legend>
+        {{ form_row(form.name) }}
+        <div class="grid gap-x-5 sm:grid-cols-2">
+            {{ form_row(form.contactName) }}
+            {{ form_row(form.phone) }}
+        </div>
+        {{ form_row(form.email) }}
+        {{ form_row(form.notes) }}
+        {% if form.active is defined %}{{ form_row(form.active) }}{% endif %}
+    </fieldset>
+
+    {{ form_rest(form) }}
+
+    <div class="mt-6 flex flex-wrap gap-3">
+        <button type="submit" class="btn btn--primary">{{ button_label }}</button>
+        <a href="{{ path('app_supplier_index') }}" class="btn btn--ghost">Vazgeç</a>
+    </div>
+{{ form_end(form) }}
