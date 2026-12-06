@@ -262,6 +262,42 @@ final class CategoryManagementTest extends DatabaseTestCase
         self::assertCount(0, $category->getAttributes());
         $item = $this->reload($item);
         self::assertSame([], $item->getFormattedAttributes(), 'Değer artık görünmez');
+        self::assertSame([], $item->getAttributeValues(), 'Sahipsiz değer karttan da silinir');
+    }
+
+    public function testTypeOfAttributeWithValuesCannotChange(): void
+    {
+        $category = $this->makeCategory('Sac', 'SAC', ['Kalite' => [AttributeType::Text], 'Not' => [AttributeType::Text]]);
+        [$quality] = $category->getAttributes()->toArray();
+        $item = $this->makeStockItem($category, 'DKP sac', '0', null, static fn ($i) => $i->setAttributeValue($quality, 'Paslanmaz 304'));
+        $this->client->loginUser($this->depo);
+
+        $crawler = $this->client->request('GET', '/stok/kategoriler/'.$category->getId().'/duzenle');
+        $values = $crawler->selectButton('Değişiklikleri kaydet')->form()->getPhpValues();
+        $values['category']['attributes'][0]['type'] = 'number';
+        $this->client->request('POST', '/stok/kategoriler/'.$category->getId().'/duzenle', $values);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', '1 stok kartında bu alanın değeri var; türü değiştirilemez.');
+
+        // Değeri olmayan alanın türü değişebilir.
+        $values['category']['attributes'][0]['type'] = 'text';
+        $values['category']['attributes'][1]['type'] = 'number';
+        $this->client->request('POST', '/stok/kategoriler/'.$category->getId().'/duzenle', $values);
+        self::assertResponseRedirects('/stok/kategoriler', 303);
+
+        $this->client->request('GET', '/stok/'.$item->getCode());
+        self::assertResponseIsSuccessful();
+        self::assertSelectorTextContains('main', 'Paslanmaz 304');
+    }
+
+    public function testSimilarCategoryNameIsRejected(): void
+    {
+        $this->makeCategory('Sac', 'SAC');
+        $this->client->loginUser($this->depo);
+
+        $this->submitCategory('/stok/kategoriler/yeni', 'Kategoriyi ekle', ['name' => ' SAC ', 'prefix' => 'SCL']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Bu kategori zaten var.');
     }
 
     public function testPrefixIsLockedWhenCategoryHasStockCards(): void

@@ -12,7 +12,6 @@ use App\Enum\Unit;
 use App\Form\DataTransformer\DecimalTransformer;
 use App\Repository\BrandRepository;
 use App\Repository\SupplierRepository;
-use App\Util\Quantity;
 use Psr\Clock\ClockInterface;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
@@ -22,7 +21,6 @@ use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
 use Symfony\Component\Form\Extension\Core\Type\TextType;
 use Symfony\Component\Form\FormBuilderInterface;
-use Symfony\Component\Form\FormError;
 use Symfony\Component\Form\FormEvent;
 use Symfony\Component\Form\FormEvents;
 use Symfony\Component\OptionsResolver\OptionsResolver;
@@ -59,6 +57,8 @@ final class StockItemType extends AbstractType
                 'class' => Unit::class,
                 'label' => 'Birim',
                 'choice_label' => static fn (Unit $u) => $u->label(),
+                'disabled' => $options['unit_locked'],
+                'help' => $options['unit_locked'] ? 'Kartta stok veya hareket geçmişi olduğu için birim değiştirilemez.' : null,
             ])
         ;
 
@@ -191,19 +191,10 @@ final class StockItemType extends AbstractType
             if ($options['show_price'] && $form->get('unitPrice')->isSynchronized()) {
                 $price = $form->get('unitPrice')->getData();
                 $currency = $form->get('currency')->getData() ?? Currency::Try;
-                // Yalnızca gerçekten değiştiyse yaz: StockItem::setPrice() ham DB değeriyle ("100" / "100.00")
-                // karşılaştırdığından aynı fiyat bile güncelleme tarihini yenileyebiliyor.
+                // Yalnızca gerçekten değiştiyse yaz (fiyat güncelleme tarihi korunur).
                 if ($price !== $item->getUnitPrice() || $currency !== $item->getCurrency()) {
                     $item->setPrice($price, $currency, $this->clock->now());
                 }
-            }
-
-            // Küsuratlı miktar varken bölünemeyen birime geçilemez (12,5 adet olmasın).
-            if (!$item->getUnit()->allowsFraction() && !Quantity::isWhole($item->getQuantity())) {
-                $form->get('unit')->addError(new FormError(sprintf(
-                    'Mevcut miktar küsuratlı olduğu için birim "%s" olamaz.',
-                    $item->getUnit()->label(),
-                )));
             }
         }, 10);
     }
@@ -230,10 +221,12 @@ final class StockItemType extends AbstractType
             'data_class' => StockItem::class,
             'is_new' => false,
             'show_price' => false,
+            'unit_locked' => false,
         ]);
         $resolver->setRequired('category');
         $resolver->setAllowedTypes('category', Category::class);
         $resolver->setAllowedTypes('is_new', 'bool');
         $resolver->setAllowedTypes('show_price', 'bool');
+        $resolver->setAllowedTypes('unit_locked', 'bool');
     }
 }

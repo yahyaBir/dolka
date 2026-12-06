@@ -233,7 +233,7 @@ final class StockItemManagementTest extends DatabaseTestCase
 
         $this->createSac(['stock_item[openingQuantity]' => 'on iki']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.field--error', 'Geçerli bir miktar yazın.');
+        self::assertSelectorTextContains('.field--error', 'Geçerli bir miktar yazın');
         self::assertSame(0, $this->em->getRepository(StockItem::class)->count([]));
     }
 
@@ -364,16 +364,61 @@ final class StockItemManagementTest extends DatabaseTestCase
         self::assertFalse($this->item('SAC-0001')->isActive());
     }
 
-    public function testUnitCannotBecomeIndivisibleWhileQuantityHasFraction(): void
+    public function testUnitIsLockedWhenCardHasStock(): void
     {
         $this->existing();
+        $this->client->loginUser($this->clerk);
+        $crawler = $this->client->request('GET', '/stok/SAC-0001/duzenle');
+        self::assertSelectorExists('select[name="stock_item[unit]"][disabled]');
+        self::assertSelectorTextContains('main', 'birim değiştirilemez');
+
+        // Devre dışı alan elle gönderilse de yok sayılır.
+        $values = $crawler->selectButton('Değişiklikleri kaydet')->form()->getPhpValues();
+        $values['stock_item']['unit'] = 'm';
+        $this->client->request('POST', '/stok/SAC-0001/duzenle', $values);
+        self::assertResponseRedirects('/stok/SAC-0001', 303);
+        self::assertSame(Unit::Kilogram, $this->item('SAC-0001')->getUnit());
+    }
+
+    public function testUnitCanChangeWhileCardIsEmpty(): void
+    {
+        $this->makeStockItem($this->sac, 'DKP sac 3 mm', '0', $this->clerk, fn (StockItem $i) => $i
+            ->setAttributeValue($this->attr('Kalınlık'), '3')
+            ->setAttributeValue($this->attr('Kalite'), 'DKP'));
         $this->client->loginUser($this->clerk);
         $this->client->request('GET', '/stok/SAC-0001/duzenle');
         $this->client->submitForm('Değişiklikleri kaydet', ['stock_item[unit]' => 'adet']);
 
+        self::assertResponseRedirects('/stok/SAC-0001', 303);
+        self::assertSame(Unit::Piece, $this->item('SAC-0001')->getUnit());
+    }
+
+    public function testThousandsSeparatorAndTooManyDecimals(): void
+    {
+        $this->client->loginUser($this->clerk);
+        $this->createSac(['stock_item[openingQuantity]' => '1.500', 'stock_item[criticalLevel]' => '1.000', 'stock_item[unitPrice]' => '1.250,50']);
+        self::assertResponseRedirects('/stok/SAC-0001', 303);
+        $item = $this->item('SAC-0001');
+        self::assertSame('1500.000', $item->getQuantity(), '"1.500" Türkçede bin beş yüzdür');
+        self::assertSame('1000.000', $item->getCriticalLevel());
+        self::assertSame('1250.50', $item->getUnitPrice());
+
+        $this->createSac(['stock_item[name]' => 'Fiyatı hatalı', 'stock_item[unitPrice]' => '12,999']);
         self::assertResponseStatusCodeSame(422);
-        self::assertSelectorTextContains('.field--error', 'Mevcut miktar küsuratlı olduğu için birim "Adet" olamaz.');
-        self::assertSame(Unit::Kilogram, $this->item('SAC-0001')->getUnit());
+        self::assertSelectorTextContains('main', 'Geçerli bir sayı yazın.');
+
+        $this->createSac(['stock_item[name]' => 'Miktarı hatalı', 'stock_item[openingQuantity]' => '0,0004']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'en fazla 3 ondalık');
+    }
+
+    public function testTooLargeCriticalLevelAndPriceAreRejected(): void
+    {
+        $this->client->loginUser($this->clerk);
+        $this->createSac(['stock_item[criticalLevel]' => '999999999999999', 'stock_item[unitPrice]' => '99999999999']);
+        self::assertResponseStatusCodeSame(422);
+        self::assertSelectorTextContains('main', 'Kritik seviye çok büyük.');
+        self::assertSelectorTextContains('main', 'Fiyat çok büyük.');
     }
 
     public function testRemovedChoiceValueIsKeptOnEdit(): void

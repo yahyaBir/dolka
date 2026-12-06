@@ -188,6 +188,12 @@ class StockItem
         return $this;
     }
 
+    /** Kategoriden kaldırılan alanın değerini siler. */
+    public function forgetAttributeValue(int $attributeId): void
+    {
+        unset($this->attributeValues[(string) $attributeId]);
+    }
+
     /**
      * Kategorinin alanlarına göre gösterim: [['attribute' => CategoryAttribute, 'value' => '2 mm'], …].
      *
@@ -239,8 +245,14 @@ class StockItem
         if (null !== $this->criticalLevel && bccomp($this->criticalLevel, '0', Quantity::SCALE) < 0) {
             $context->buildViolation('Kritik seviye negatif olamaz.')->atPath('criticalLevel')->addViolation();
         }
+        if (null !== $this->criticalLevel && bccomp($this->criticalLevel, '99999999999.999', Quantity::SCALE) > 0) {
+            $context->buildViolation('Kritik seviye çok büyük.')->atPath('criticalLevel')->addViolation();
+        }
         if (null !== $this->unitPrice && bccomp($this->unitPrice, '0', 2) < 0) {
             $context->buildViolation('Fiyat negatif olamaz.')->atPath('unitPrice')->addViolation();
+        }
+        if (null !== $this->unitPrice && bccomp($this->unitPrice, '9999999999.99', 2) > 0) {
+            $context->buildViolation('Fiyat çok büyük.')->atPath('unitPrice')->addViolation();
         }
     }
 }

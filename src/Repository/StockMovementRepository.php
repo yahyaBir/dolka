@@ -17,6 +17,11 @@ class StockMovementRepository extends ServiceEntityRepository
         parent::__construct($registry, StockMovement::class);
     }
 
+    public function countForItem(StockItem $item): int
+    {
+        return $this->count(['item' => $item]);
+    }
+
     /** @return StockMovement[] Kartın hareketleri, en yeni önce. */
     public function findForItem(StockItem $item, int $limit = 50): array
     {

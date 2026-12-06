@@ -12,7 +12,9 @@ use App\Repository\StockItemRepository;
 use App\Repository\StockMovementRepository;
 use App\Service\StockItemFilter;
 use App\Service\StockService;
+use App\Util\Quantity;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Symfony\Bridge\Doctrine\Attribute\MapEntity;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -94,9 +96,13 @@ final class StockItemController extends AbstractController
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $opening = trim((string) $form->get('openingQuantity')->getData());
+            $openingInput = trim((string) $form->get('openingQuantity')->getData());
+            $opening = '' === $openingInput ? '0' : Quantity::fromInput($openingInput);
             try {
-                $stock->create($item, '' === $opening ? '0' : $opening, $user);
+                if (null === $opening) {
+                    throw new \InvalidArgumentException('Geçerli bir miktar yazın (en fazla 3 ondalık hane).');
+                }
+                $stock->create($item, $opening, $user);
                 $this->addFlash('success', sprintf('"%s" eklendi (%s).', $item->getName(), $item->getCode()));
 
                 return $this->redirectToRoute('app_stock_show', ['code' => $item->getCode()], Response::HTTP_SEE_OTHER);
@@ -124,16 +130,24 @@ final class StockItemController extends AbstractController
 
     #[Route('/{code}/duzenle', name: 'app_stock_edit', requirements: ['code' => self::CODE], methods: ['GET', 'POST'])]
     #[IsGranted(User::ROLE_DEPO)]
-    public function edit(Request $request, #[MapEntity(mapping: ['code' => 'code'], message: 'Stok kartı bulunamadı.')] StockItem $item): Response
+    public function edit(Request $request, #[MapEntity(mapping: ['code' => 'code'], message: 'Stok kartı bulunamadı.')] StockItem $item, StockMovementRepository $movements): Response
     {
         $form = $this->createForm(StockItemType::class, $item, [
             'category' => $item->getCategory(),
             'show_price' => $this->isGranted(User::ROLE_DEPO),
+            // Miktar veya hareket geçmişi varsa birim değişirse geçmiş yanlış okunur (100 kg → 100 m).
+            'unit_locked' => !$item->isOutOfStock() || $movements->countForItem($item) > 1,
         ]);
         $form->handleRequest($request);
 
         if ($form->isSubmitted() && $form->isValid()) {
-            $this->em->flush();
+            try {
+                $this->em->flush();
+            } catch (OptimisticLockException) {
+                $this->addFlash('error', 'Bu kart siz düzenlerken başka biri tarafından değiştirildi (örn. stok hareketi). Güncel bilgilerle tekrar deneyin.');
+
+                return $this->redirectToRoute('app_stock_edit', ['code' => $item->getCode()], Response::HTTP_SEE_OTHER);
+            }
             $this->addFlash('success', sprintf('"%s" güncellendi (%s).', $item->getName(), $item->getCode()));
 
             return $this->redirectToRoute('app_stock_show', ['code' => $item->getCode()], Response::HTTP_SEE_OTHER);

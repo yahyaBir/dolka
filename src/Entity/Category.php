@@ -16,7 +16,7 @@ use Symfony\Component\Validator\Constraints as Assert;
  * Her kategori kendi teknik özellik alanlarını tanımlar; stok kodları kategori kısaltmasıyla başlar (SAC-0001).
  */
 #[ORM\Entity(repositoryClass: CategoryRepository::class)]
-#[UniqueEntity(fields: ['name'], message: 'Bu kategori zaten var.')]
+#[UniqueEntity(fields: ['name'], message: 'Bu kategori zaten var.', repositoryMethod: 'findBySimilarName')]
 #[UniqueEntity(fields: ['prefix'], message: 'Bu kısaltma başka bir kategoride kullanılıyor.')]
 class Category
 {

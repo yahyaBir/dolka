@@ -11,6 +11,7 @@ use App\Repository\CategoryRepository;
 use App\Repository\StockItemRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
+use Symfony\Component\Form\FormError;
 use Symfony\Component\HttpFoundation\Request;
 use Symfony\Component\HttpFoundation\Response;
 use Symfony\Component\Routing\Attribute\Route;
@@ -68,6 +69,12 @@ final class CategoryController extends AbstractController
         $itemCount = $this->stockItems->count(['category' => $category]);
         $prefixLocked = $itemCount > 0;
 
+        $usage = $prefixLocked ? $this->attributeUsage($category) : [];
+        $originalTypes = [];
+        foreach ($category->getAttributes() as $attribute) {
+            $originalTypes[$attribute->getId()] = $attribute->getType();
+        }
+
         $form = $this->createForm(CategoryType::class, $category, ['prefix_locked' => $prefixLocked]);
         $form->handleRequest($request);
 
@@ -76,8 +83,23 @@ final class CategoryController extends AbstractController
             $category->setPrefix($originalPrefix);
         }
 
+        // Değeri dolu alanın türü değişirse kayıtlı değerler yeni türe uymaz ("Paslanmaz 304" sayı olamaz).
+        if ($form->isSubmitted()) {
+            foreach ($form->get('attributes') as $row) {
+                $attribute = $row->getData();
+                $id = $attribute instanceof CategoryAttribute ? $attribute->getId() : null;
+                if (null !== $id && ($usage[$id] ?? 0) > 0 && $attribute->getType() !== $originalTypes[$id]) {
+                    $row->get('type')->addError(new FormError(sprintf(
+                        '%d stok kartında bu alanın değeri var; türü değiştirilemez. Yeni türde ayrı bir alan ekleyin.',
+                        $usage[$id],
+                    )));
+                }
+            }
+        }
+
         if ($form->isSubmitted() && $form->isValid()) {
             $this->renumber($category);
+            $this->forgetRemovedAttributes($category, array_keys($originalTypes));
             $this->em->flush();
             $this->addFlash('success', sprintf('"%s" kategorisi güncellendi.', $category->getName()));
 
@@ -89,8 +111,27 @@ final class CategoryController extends AbstractController
             'category' => $category,
             'original_name' => $originalName,
             'item_count' => $itemCount,
-            'attribute_usage' => $prefixLocked ? $this->attributeUsage($category) : [],
+            'attribute_usage' => $usage,
         ], new Response(null, $form->isSubmitted() ? 422 : 200));
+    }
+
+    /**
+     * Kaldırılan alanların değerleri kartlardan da silinir (JSON'da sahipsiz değer kalmasın).
+     *
+     * @param list<int> $originalIds
+     */
+    private function forgetRemovedAttributes(Category $category, array $originalIds): void
+    {
+        $currentIds = array_map(static fn (CategoryAttribute $a) => $a->getId(), $category->getAttributes()->toArray());
+        $removed = array_diff($originalIds, $currentIds);
+        if ([] === $removed) {
+            return;
+        }
+        foreach ($this->stockItems->findBy(['category' => $category]) as $item) {
+            foreach ($removed as $id) {
+                $item->forgetAttributeValue($id);
+            }
+        }
     }
 
     /** Alanlar formdaki sırayla 1, 2, 3… numaralanır (silinen satırlardan kalan boşluklar kapanır). */
