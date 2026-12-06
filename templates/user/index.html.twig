@@ -1,0 +1,100 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Kullanıcılar{% endblock %}
+
+{% block content %}
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-display text-3xl font-bold sm:text-4xl">Kullanıcılar</h1>
+            <p class="mt-1 text-steel-500">Sisteme giriş yapabilen ekip üyeleri.</p>
+        </div>
+        <a href="{{ path('app_user_new') }}" class="btn btn--primary">
+            {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Kullanıcı ekle
+        </a>
+    </div>
+
+    <form method="get" class="mt-8 flex flex-wrap gap-3" data-turbo-frame="_top">
+        <label class="relative min-w-60 flex-1">
+            <span class="sr-only">Ara</span>
+            {{ include('_partials/icon.html.twig', {name: 'search', class: 'pointer-events-none absolute left-3 top-1/2 size-5 -translate-y-1/2 text-steel-400'}) }}
+            <input type="search" name="q" value="{{ q }}" placeholder="Ad veya kullanıcı adı" class="input pl-10">
+        </label>
+        <label>
+            <span class="sr-only">Durum</span>
+            <select name="durum" class="input input--select w-auto" onchange="this.form.requestSubmit()">
+                <option value="active" {{ status == 'active' ? 'selected' }}>Aktif olanlar</option>
+                <option value="inactive" {{ status == 'inactive' ? 'selected' }}>Pasif olanlar</option>
+                <option value="all" {{ status == 'all' ? 'selected' }}>Tümü</option>
+            </select>
+        </label>
+        <button class="btn btn--outline">Filtrele</button>
+    </form>
+
+    {% if users is empty %}
+        <div class="mt-6 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+            <p class="font-display text-xl font-semibold">{{ q ? 'Aramaya uyan kullanıcı yok' : 'Bu listede kullanıcı yok' }}</p>
+            <p class="mt-2 text-steel-500">{{ q ? 'Farklı bir ad deneyin veya filtreyi "Tümü" yapın.' : 'Ekip üyelerini ekleyerek başlayın.' }}</p>
+        </div>
+    {% else %}
+        {# Masaüstü: tablo #}
+        <div class="mt-6 hidden overflow-hidden rounded-md border border-steel-300 bg-white md:block">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Ad soyad</th>
+                        <th>Departman</th>
+                        <th>Yetki</th>
+                        <th>Son giriş</th>
+                        <th>Durum</th>
+                        <th class="w-px"><span class="sr-only">İşlem</span></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for user in users %}
+                        <tr>
+                            <td>
+                                <a href="{{ path('app_user_edit', {id: user.id}) }}" class="font-semibold hover:underline">{{ user.fullName }}</a>
+                                <p class="text-sm text-steel-500">{{ user.username }}</p>
+                            </td>
+                            <td>{{ user.department ? user.department.label : '—' }}</td>
+                            <td>
+                                {% if user.primaryRole != 'ROLE_USER' %}
+                                    <span class="badge badge--role">{{ user.primaryRoleLabel }}</span>
+                                {% else %}
+                                    <span class="text-steel-600">Çalışan</span>
+                                {% endif %}
+                            </td>
+                            <td class="text-steel-600">{{ user.lastLoginAt ? user.lastLoginAt|date('d.m.Y H:i') : 'Hiç girmedi' }}</td>
+                            <td>
+                                <span class="badge {{ user.active ? 'badge--ok' : 'badge--muted' }}">{{ user.active ? 'Aktif' : 'Pasif' }}</span>
+                            </td>
+                            <td>
+                                <a href="{{ path('app_user_edit', {id: user.id}) }}" class="btn btn--ghost px-2" title="Düzenle">
+                                    {{ include('_partials/icon.html.twig', {name: 'edit'}) }}<span class="sr-only">{{ user.fullName }} düzenle</span>
+                                </a>
+                            </td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {# Mobil: liste #}
+        <ul class="mt-6 divide-y divide-steel-200 overflow-hidden rounded-md border border-steel-300 bg-white md:hidden">
+            {% for user in users %}
+                <li>
+                    <a href="{{ path('app_user_edit', {id: user.id}) }}" class="flex items-center gap-3 px-4 py-3 active:bg-steel-50">
+                        <span class="flex size-10 shrink-0 items-center justify-center rounded-full {{ user.active ? 'bg-slate-ink text-white' : 'bg-steel-200 text-steel-500' }} font-display font-bold">{{ user.initials }}</span>
+                        <span class="min-w-0 flex-1">
+                            <span class="block truncate font-semibold">{{ user.fullName }}</span>
+                            <span class="block truncate text-sm text-steel-500">{{ user.department ? user.department.label : user.username }}</span>
+                        </span>
+                        {% if not user.active %}<span class="badge badge--muted">Pasif</span>
+                        {% elseif user.primaryRole != 'ROLE_USER' %}<span class="badge badge--role">{{ user.primaryRoleLabel }}</span>{% endif %}
+                    </a>
+                </li>
+            {% endfor %}
+        </ul>
+        <p class="mt-3 text-sm text-steel-500">{{ users|length }} kullanıcı</p>
+    {% endif %}
+{% endblock %}

@@ -1,0 +1,13 @@
+{
+  "name": "dolka-uretim",
+  "private": true,
+  "description": "Geliştirme araçları: Playwright ile uçtan uca (E2E) arayüz testleri. Uygulamanın çalışması için Node gerekmez.",
+  "scripts": {
+    "test:e2e": "playwright test",
+    "test:e2e:ui": "playwright test --ui",
+    "test:e2e:report": "playwright show-report"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.65.2"
+  }
+}

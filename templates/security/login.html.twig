@@ -1,0 +1,55 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Giriş{% endblock %}
+
+{% block body %}
+<div class="grid min-h-dvh lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+    {# Sol: kimlik paneli (yalnızca geniş ekranda) #}
+    <section class="relative hidden overflow-hidden bg-slate-ink text-white lg:flex lg:flex-col lg:justify-between lg:p-14">
+        <div class="hazard absolute inset-y-0 right-0 w-3" aria-hidden="true"></div>
+        <p class="font-display text-2xl font-bold tracking-wide">DOLKA</p>
+        <div>
+            <h1 class="font-display text-[5.5rem] font-bold leading-[0.9] text-white">Üretim<br>Takip</h1>
+            <p class="mt-6 max-w-sm text-lg text-steel-300">Dolum, kapama ve etiketleme hatlarının imalatı; çizimden montaja tek yerde.</p>
+        </div>
+        <p class="text-sm text-steel-500">Dolka Makine · iç kullanım</p>
+    </section>
+
+    {# Sağ: giriş formu #}
+    <section class="flex flex-col justify-center px-6 py-12 sm:px-12">
+        <div class="mx-auto w-full max-w-sm">
+            <div class="mb-10 lg:hidden">
+                <div class="hazard mb-6 h-2 w-24 rounded-sm" aria-hidden="true"></div>
+                <p class="font-display text-4xl font-bold leading-none">Üretim Takip</p>
+                <p class="mt-1 text-steel-500">Dolka</p>
+            </div>
+
+            <h2 class="font-display text-3xl font-bold">Giriş yap</h2>
+            <p class="mt-1 mb-8 text-steel-500">Kullanıcı adınızı yöneticinizden alabilirsiniz.</p>
+
+            {% if error %}
+                <div class="form-alert" role="alert">
+                    {{ error.messageKey == 'Invalid credentials.' ? 'Kullanıcı adı veya şifre hatalı.' : error.messageKey|trans(error.messageData, 'security') }}
+                </div>
+            {% endif %}
+
+            <form method="post" action="{{ path('app_login') }}" data-turbo="false">
+                <div class="field">
+                    <label for="username" class="field__label">Kullanıcı adı</label>
+                    <input type="text" id="username" name="_username" value="{{ last_username }}" class="input" autocomplete="username" autocapitalize="off" spellcheck="false" required autofocus>
+                </div>
+                <div class="field">
+                    <label for="password" class="field__label">Şifre</label>
+                    <input type="password" id="password" name="_password" class="input" autocomplete="current-password" required>
+                </div>
+                <label class="check mb-6">
+                    <input type="checkbox" name="_remember_me" checked>
+                    <span>Bu cihazda oturumu açık tut</span>
+                </label>
+                <input type="hidden" name="_csrf_token" data-controller="csrf-protection" value="{{ csrf_token('authenticate') }}">
+                <button type="submit" class="btn btn--primary w-full text-base">Giriş yap</button>
+            </form>
+        </div>
+    </section>
+</div>
+{% endblock %}
