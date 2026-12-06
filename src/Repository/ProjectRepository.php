@@ -6,6 +6,7 @@ use App\Entity\Project;
 use App\Entity\SubTask;
 use App\Enum\ProjectStatus;
 use App\Enum\WorkStatus;
+use App\Util\TurkishText;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\Persistence\ManagerRegistry;
@@ -89,18 +90,19 @@ class ProjectRepository extends ServiceEntityRepository
             ->addOrderBy('p.dueDate', 'ASC')
             ->addOrderBy('p.id', 'DESC');
 
-        if ($q) {
-            $qb->andWhere("LOWER(p.code) LIKE :q ESCAPE '!' OR LOWER(p.name) LIKE :q ESCAPE '!' OR LOWER(p.customer) LIKE :q ESCAPE '!'")
-                ->setParameter('q', '%'.strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']).'%');
-        }
-
         if ('open' === $status) {
             $qb->andWhere('p.status IN (:open)')->setParameter('open', self::openStatusValues());
         } elseif ('all' !== $status && null !== $enum = ProjectStatus::tryFrom($status)) {
             $qb->andWhere('p.status = :status')->setParameter('status', $enum->value);
         }
+        $projects = $qb->getQuery()->getResult();
 
-        return $qb->getQuery()->getResult();
+        // Metin araması PHP'de: SQL LOWER() Türkçe I/ı/İ harflerini doğru çevirmiyor.
+        if ($q) {
+            $projects = array_values(array_filter($projects, static fn (Project $p) => TurkishText::matches($q, $p->getCode(), $p->getName(), $p->getCustomer())));
+        }
+
+        return $projects;
     }
 
     /** @return Project[] Termini geçmiş, kapanmamış projeler. */

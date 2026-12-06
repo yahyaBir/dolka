@@ -59,6 +59,18 @@ final class UserManagementTest extends DatabaseTestCase
         self::assertSelectorTextContains('table tbody', 'Mehmet Test');
     }
 
+    public function testSearchHandlesTurkishCapitals(): void
+    {
+        $this->makeUser('isik')->setFullName('IŞIK Yılmaz');
+        $this->makeUser('ilker')->setFullName('İlker Şahin');
+        $this->em->flush();
+
+        $this->client->request('GET', '/kullanicilar?q='.urlencode('ışık'));
+        self::assertSelectorCount(1, 'table tbody tr');
+        $this->client->request('GET', '/kullanicilar?q='.urlencode('ilker'));
+        self::assertSelectorTextContains('table tbody', 'İlker Şahin');
+    }
+
     public function testEmptySearchShowsHelpfulMessage(): void
     {
         $this->client->request('GET', '/kullanicilar?q=hicbiri');

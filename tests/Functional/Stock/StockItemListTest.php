@@ -163,6 +163,20 @@ final class StockItemListTest extends DatabaseTestCase
         self::assertSame(['MIL-0001'], $this->codes(['q' => 'festo']));
     }
 
+    public function testSearchHandlesTurkishCapitals(): void
+    {
+        $category = $this->makeCategory('Sensör', 'SNS');
+        $this->makeStockItem($category, 'IŞIK SENSÖRÜ');
+        $this->makeStockItem($category, 'Işık bariyeri');
+        $this->makeStockItem($category, 'İndüktif sensör');
+        $this->client->loginUser($this->makeUser('usta'));
+
+        self::assertSame(['SNS-0001', 'SNS-0002'], $this->codes(['q' => 'ışık']));
+        self::assertSame(['SNS-0001', 'SNS-0002'], $this->codes(['q' => 'IŞIK']));
+        self::assertSame(['SNS-0001', 'SNS-0003'], $this->codes(['q' => 'sensör']));
+        self::assertSame(['SNS-0003'], $this->codes(['q' => 'indüktif']));
+    }
+
     public function testCategoryBrandCriticalAndStatusFilters(): void
     {
         $this->seed();

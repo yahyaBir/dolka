@@ -6,6 +6,7 @@ use App\Entity\Brand;
 use App\Entity\Category;
 use App\Entity\StockItem;
 use App\Util\Quantity;
+use App\Util\TurkishText;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
 use Doctrine\ORM\QueryBuilder;
 use Doctrine\Persistence\ManagerRegistry;
@@ -37,11 +38,6 @@ class StockItemRepository extends ServiceEntityRepository
     ): array {
         $qb = $this->withContext();
 
-        if (null !== $q && '' !== trim($q)) {
-            $term = '%'.strtr(mb_strtolower(trim($q)), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $qb->andWhere("LOWER(i.code) LIKE :q ESCAPE '!' OR LOWER(i.name) LIKE :q ESCAPE '!' OR LOWER(i.partNumber) LIKE :q ESCAPE '!' OR LOWER(b.name) LIKE :q ESCAPE '!'")
-                ->setParameter('q', $term);
-        }
         if (null !== $category) {
             $qb->andWhere('i.category = :category')->setParameter('category', $category);
         }
@@ -55,7 +51,16 @@ class StockItemRepository extends ServiceEntityRepository
             $qb->andWhere('i.active = :active')->setParameter('active', 'active' === $status);
         }
 
-        return $qb->orderBy('i.code', 'ASC')->getQuery()->getResult();
+        $items = $qb->orderBy('i.code', 'ASC')->getQuery()->getResult();
+
+        // Metin araması PHP'de: SQL LOWER() "IŞIK"/"ışık" eşleşmesini her veritabanında doğru yapmıyor.
+        if (null !== $q && '' !== trim($q)) {
+            $items = array_values(array_filter($items, static fn (StockItem $i) => TurkishText::matches(
+                $q, $i->getCode(), $i->getName(), $i->getPartNumber(), $i->getBrand()?->getName(),
+            )));
+        }
+
+        return $items;
     }
 
     /** @return StockItem[] Aktif kartlardan kritik seviyede veya altında olanlar, en eksik önce. */

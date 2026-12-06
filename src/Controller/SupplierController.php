@@ -6,6 +6,7 @@ use App\Entity\Supplier;
 use App\Entity\User;
 use App\Form\SupplierType;
 use App\Repository\SupplierRepository;
+use App\Util\TurkishText;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -29,17 +30,14 @@ final class SupplierController extends AbstractController
     {
         $q = trim((string) $request->query->get('q', ''));
 
-        $qb = $this->suppliers->createQueryBuilder('s')
-            ->orderBy('s.active', 'DESC')
-            ->addOrderBy('s.name', 'ASC');
-        if ('' !== $q) {
-            $term = '%'.strtr(mb_strtolower($q), ['!' => '!!', '%' => '!%', '_' => '!_']).'%';
-            $qb->andWhere("LOWER(s.name) LIKE :q ESCAPE '!' OR LOWER(s.contactName) LIKE :q ESCAPE '!'")
-                ->setParameter('q', $term);
-        }
+        // Türkçe harfler (I/ı/İ/i) için arama PHP'de; tedarikçi listesi küçük.
+        $suppliers = array_values(array_filter(
+            $this->suppliers->findAllOrdered(),
+            static fn (Supplier $s) => TurkishText::matches($q, $s->getName(), $s->getContactName()),
+        ));
 
         return $this->render('stock/supplier/index.html.twig', [
-            'suppliers' => $qb->getQuery()->getResult(),
+            'suppliers' => $suppliers,
             'q' => $q,
         ]);
     }
