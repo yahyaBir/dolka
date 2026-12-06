@@ -122,28 +122,36 @@ final class StockService
      * önce TÜM yeterlilik kontrol edilir: biri bile yetmezse hiçbir şey değişmez ve InsufficientStockException atılır.
      * 0 yazılan malzeme için hareket yazılmaz, yalnızca "düşüldü (0)" olarak işaretlenir.
      *
-     * @param array<int, string> $used
+     * $expectedItems: malzeme id => sayfada gösterilen kart id; verilirse kartı değişmiş satır "liste değişti" sayılır.
+     *
+     * @param array<int, string>      $used
+     * @param array<int, int|string>|null $expectedItems
      *
      * @throws InsufficientStockException
      * @throws \InvalidArgumentException miktar geçersizse veya malzeme listesi uyuşmuyorsa
      */
-    public function consumeMaterials(SubTask $subTask, array $used, User $user): void
+    public function consumeMaterials(SubTask $subTask, array $used, User $user, ?array $expectedItems = null): void
     {
-        $materials = $this->materials->findPendingBySubTask($subTask);
-        $ids = array_map(static fn (TaskMaterial $m) => $m->getId(), $materials);
-        $keys = array_map('intval', array_keys($used));
-        sort($ids);
-        sort($keys);
-        if ($ids !== $keys) {
-            throw new \InvalidArgumentException('Malzeme listesi değişti. Sayfayı yenileyip tekrar deneyin.');
-        }
+        $this->transactional(function () use ($subTask, $used, $user, $expectedItems) {
+            // Malzeme satırları kilitlenip taze okunur: onay sürerken silinemez, taşınamaz, kartı değiştirilemez.
+            $materials = $this->materials->findPendingBySubTaskForUpdate($subTask);
+            $ids = array_map(static fn (TaskMaterial $m) => $m->getId(), $materials);
+            $keys = array_map('intval', array_keys($used));
+            sort($ids);
+            sort($keys);
+            $itemsChanged = false;
+            foreach (null === $expectedItems ? [] : $materials as $m) {
+                $itemsChanged = $itemsChanged || (int) ($expectedItems[$m->getId()] ?? 0) !== $m->getItem()->getId();
+            }
+            if ($ids !== $keys || $itemsChanged) {
+                throw new \InvalidArgumentException('Malzeme listesi değişti. Sayfayı yenileyip tekrar deneyin.');
+            }
 
-        $quantities = [];
-        foreach ($materials as $material) {
-            $quantities[$material->getId()] = $this->normalize($material->getItem(), (string) $used[$material->getId()], allowNegative: false);
-        }
+            $quantities = [];
+            foreach ($materials as $material) {
+                $quantities[$material->getId()] = $this->normalize($material->getItem(), (string) $used[$material->getId()], allowNegative: false);
+            }
 
-        $this->transactional(function () use ($subTask, $materials, $quantities, $user) {
             $items = [];
             foreach ($materials as $material) {
                 $items[$material->getItem()->getId()] = $material->getItem();

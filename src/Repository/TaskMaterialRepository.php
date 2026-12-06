@@ -5,6 +5,8 @@ namespace App\Repository;
 use App\Entity\SubTask;
 use App\Entity\TaskMaterial;
 use Doctrine\Bundle\DoctrineBundle\Repository\ServiceEntityRepository;
+use Doctrine\DBAL\LockMode;
+use Doctrine\ORM\Query;
 use Doctrine\Persistence\ManagerRegistry;
 
 /**
@@ -27,6 +29,23 @@ class TaskMaterialRepository extends ServiceEntityRepository
     public function findPendingBySubTask(SubTask $subTask): array
     {
         return $this->findBy(['subTask' => $subTask, 'usedQuantity' => null], ['id' => 'ASC']);
+    }
+
+    /**
+     * Bekleyen malzemeler, satır kilidiyle ve taze okunarak (açık bir transaction içinde çağrılmalı).
+     *
+     * @return list<TaskMaterial>
+     */
+    public function findPendingBySubTaskForUpdate(SubTask $subTask): array
+    {
+        return $this->createQueryBuilder('m')
+            ->andWhere('m.subTask = :s')->setParameter('s', $subTask)
+            ->andWhere('m.usedQuantity IS NULL')
+            ->orderBy('m.id', 'ASC')
+            ->getQuery()
+            ->setLockMode(LockMode::PESSIMISTIC_WRITE)
+            ->setHint(Query::HINT_REFRESH, true)
+            ->getResult();
     }
 
     /** @return list<TaskMaterial> Stoktan düşülmüş malzemeler. */

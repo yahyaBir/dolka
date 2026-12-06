@@ -12,6 +12,7 @@ use App\Enum\WorkStatus;
 use App\Exception\InsufficientStockException;
 use App\Service\StockService;
 use App\Tests\Support\DatabaseTestCase;
+use Doctrine\ORM\OptimisticLockException;
 
 /** Görev malzemelerinin stoktan düşülmesi ve iadesi (StockService). */
 final class MaterialConsumptionTest extends DatabaseTestCase
@@ -99,6 +100,19 @@ final class MaterialConsumptionTest extends DatabaseTestCase
         self::assertSame('2.000', $this->reload($short)->getQuantity());
         self::assertFalse($this->reload($m1)->isConsumed());
         self::assertFalse($this->reload($m2)->isConsumed());
+    }
+
+    public function testMaterialChangedBySomeoneElseCannotBeOverwritten(): void
+    {
+        $item = $this->makeStockItem($this->makeCategory(), 'Civata', '10', $this->admin);
+        $m = $this->makeMaterial($this->subTask, $item, '3');
+
+        // Başka bir istek aynı satırı bu arada güncelledi (sürüm arttı).
+        $this->em->getConnection()->executeStatement('UPDATE task_material SET planned_quantity = 4, version = version + 1 WHERE id = ?', [$m->getId()]);
+
+        $m->setPlannedQuantity('5');
+        $this->expectException(OptimisticLockException::class);
+        $this->em->flush();
     }
 
     public function testReturnRestoresStockAndMakesMaterialsPending(): void

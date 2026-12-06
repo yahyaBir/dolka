@@ -82,7 +82,7 @@ final class SubTaskApprovalController extends AbstractController
 
             if ([] === $errors) {
                 try {
-                    $transitioner->apply($subTask, 'approve', $user, null, $quantities);
+                    $transitioner->apply($subTask, 'approve', $user, null, $quantities, $request->request->all('item'));
                     $this->addFlash('success', sprintf('"%s": tamamlandı, malzemeler stoktan düşüldü.', $subTask->getTitle()));
 
                     return $this->redirectToRoute('app_task_show', ['id' => $subTask->getTask()->getId()], Response::HTTP_SEE_OTHER);

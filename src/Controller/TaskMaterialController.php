@@ -11,7 +11,9 @@ use App\Form\TaskMaterialType;
 use App\Repository\TaskMaterialRepository;
 use App\Service\StockService;
 use App\Util\Quantity;
+use Doctrine\DBAL\LockMode;
 use Doctrine\ORM\EntityManagerInterface;
+use Doctrine\ORM\OptimisticLockException;
 use Psr\Clock\ClockInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\Form\FormError;
@@ -84,7 +86,14 @@ final class TaskMaterialController extends AbstractController
         if ($form->isSubmitted() && $form->isValid() && null !== $quantity = $this->validate($form, $material)) {
             $data = $form->getData();
             $material->setItem($data['item'])->setSubTask($data['subTask'])->setPlannedQuantity($quantity)->setNote($data['note']);
-            $this->em->flush();
+            try {
+                $this->em->flush();
+            } catch (OptimisticLockException) {
+                // Bu sırada malzeme onayda düşüldü ya da başkası değiştirdi; değişiklik yazılmadı.
+                $this->addFlash('error', 'Malzeme siz düzenlerken değişti (örneğin alt görev onaylandı). Sayfayı yenileyip tekrar deneyin.');
+
+                return $this->redirectToRoute('app_task_show', ['id' => $task->getId()], Response::HTTP_SEE_OTHER);
+            }
             $this->addFlash('success', sprintf('%s güncellendi.', $material->getItem()->getName()));
 
             return $this->redirectToRoute('app_task_show', ['id' => $task->getId()], Response::HTTP_SEE_OTHER);
@@ -100,16 +109,36 @@ final class TaskMaterialController extends AbstractController
         if (null !== $closed = $this->projectClosed($task)) {
             return $closed;
         }
-        if (!$material->isEditable()) {
-            $this->addFlash('error', self::LOCKED);
-        } elseif (!$this->isCsrfTokenValid('task_material_delete_'.$material->getId(), (string) $request->request->get('_token'))) {
-            $this->addFlash('error', 'Oturum süresi dolmuş olabilir. Sayfayı yenileyip tekrar deneyin.');
-        } else {
+        if (!$this->isCsrfTokenValid('task_material_delete_'.$material->getId(), (string) $request->request->get('_token'))) {
+            $this->addFlash('error', $material->isEditable() ? 'Oturum süresi dolmuş olabilir. Sayfayı yenileyip tekrar deneyin.' : self::LOCKED);
+
+            return $this->redirectToRoute('app_task_show', ['id' => $task->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        // Satır kilitlenip taze okunur: aynı anda yapılan onay malzemeyi düştüyse silinmez
+        // (silme sorgusu sürüm kontrol etmez; kilit olmadan düşülmüş malzeme silinebilirdi).
+        $connection = $this->em->getConnection();
+        $connection->beginTransaction();
+        try {
+            $this->em->lock($material, LockMode::PESSIMISTIC_WRITE);
+            $this->em->refresh($material);
+            if (!$material->isEditable()) {
+                $connection->rollBack();
+                $this->addFlash('error', self::LOCKED);
+
+                return $this->redirectToRoute('app_task_show', ['id' => $task->getId()], Response::HTTP_SEE_OTHER);
+            }
             $task->removeMaterial($material);
             $this->em->remove($material);
             $this->em->flush();
-            $this->addFlash('success', sprintf('%s malzemelerden kaldırıldı.', $material->getItem()->getName()));
+            $connection->commit();
+        } catch (\Throwable $e) {
+            if ($connection->isTransactionActive()) {
+                $connection->rollBack();
+            }
+            throw $e;
         }
+        $this->addFlash('success', sprintf('%s malzemelerden kaldırıldı.', $material->getItem()->getName()));
 
         return $this->redirectToRoute('app_task_show', ['id' => $task->getId()], Response::HTTP_SEE_OTHER);
     }

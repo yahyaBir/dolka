@@ -58,6 +58,11 @@ class TaskMaterial
     #[ORM\Column]
     private \DateTimeImmutable $createdAt;
 
+    /** İyimser kilit: onay ile aynı anda yapılan düzenleme birbirinin üzerine yazamaz. */
+    #[ORM\Column(type: Types::INTEGER)]
+    #[ORM\Version]
+    private int $version = 1;
+
     public function __construct(Task $task, StockItem $item, SubTask $subTask, string $plannedQuantity, User $createdBy, \DateTimeImmutable $createdAt)
     {
         $this->task = $task;

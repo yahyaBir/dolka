@@ -45,6 +45,7 @@
                                        inputmode="decimal" autocomplete="off" required
                                        {% if errors[m.id] is defined %}aria-invalid="true" aria-describedby="used-{{ m.id }}-error"{% endif %}>
                                 <span class="w-10 text-sm text-steel-500">{{ item.unit.symbol }}</span>
+                                <input type="hidden" name="item[{{ m.id }}]" value="{{ item.id }}">
                             </div>
                             {% if errors[m.id] is defined %}<p id="used-{{ m.id }}-error" class="field__errors">{{ errors[m.id] }}</p>{% endif %}
                         </div>

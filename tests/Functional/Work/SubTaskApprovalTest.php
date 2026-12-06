@@ -124,6 +124,25 @@ final class SubTaskApprovalTest extends DatabaseTestCase
         self::assertSame(0, $this->consumptionCount());
     }
 
+    public function testCardSwappedSinceThePageWasOpenedIsRejected(): void
+    {
+        $bolt = $this->makeStockItem($this->makeCategory('Bağlantı', 'BAG', [], Unit::Kilogram), 'M8 civata', '50', $this->admin, static fn (StockItem $i) => $i->setUnit(Unit::Kilogram));
+        $this->client->loginUser($this->admin);
+        $form = $this->client->request('GET', $this->url())->selectButton('Onayla ve stoktan düş')->form();
+
+        // Depocu bu arada malzemenin kartını değiştirir.
+        $material = $this->reload($this->material);
+        $material->setItem($this->em->find(StockItem::class, $bolt->getId()));
+        $this->em->flush();
+
+        $this->client->submit($form, [$this->field($this->material) => '12,5']);
+        $this->client->followRedirect();
+        self::assertSelectorTextContains('[role="status"]', 'Malzeme listesi değişti. Sayfayı yenileyip tekrar deneyin.');
+        self::assertSame(WorkStatus::Review, $this->reload($this->subTask)->getStatus());
+        self::assertSame('50.000', $this->reload($bolt)->getQuantity());
+        self::assertSame(0, $this->consumptionCount());
+    }
+
     public function testDoubleApprovalDeductsOnce(): void
     {
         $this->client->loginUser($this->admin);

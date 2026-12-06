@@ -103,11 +103,12 @@ final class SubTaskTransitioner
 
     /**
      * @param array<int, string>|null $usedQuantities onayda malzeme id => kullanılan miktar (saklama biçimi); malzemesi olan alt görevde zorunlu
+     * @param array<int, int|string>|null $expectedItems onay ekranında gösterilen malzeme id => kart id (kartı değişen satır reddedilir)
      *
      * @throws TransitionNotAllowedException
      * @throws InsufficientStockException malzemelerden biri için stok yetmiyorsa (hiçbir şey değişmez)
      */
-    public function apply(SubTask $subTask, string $transition, User $user, ?string $note = null, ?array $usedQuantities = null): void
+    public function apply(SubTask $subTask, string $transition, User $user, ?string $note = null, ?array $usedQuantities = null, ?array $expectedItems = null): void
     {
         if (!isset(self::TRANSITIONS[$transition])) {
             throw new TransitionNotAllowedException('Bilinmeyen işlem.');
@@ -150,7 +151,7 @@ final class SubTaskTransitioner
         $connection->beginTransaction();
         try {
             if ($consumes) {
-                $this->stock->consumeMaterials($subTask, $usedQuantities, $user);
+                $this->stock->consumeMaterials($subTask, $usedQuantities, $user, $expectedItems);
             }
             if ('reopen' === $transition) {
                 // Yeniden açılan işin düşülmüş malzemeleri stoğa döner ve tekrar düzenlenebilir olur.
