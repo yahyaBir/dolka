@@ -137,4 +137,39 @@ class SubTaskRepository extends ServiceEntityRepository
             ->orderBy('s.dueDate', 'ASC')
             ->getQuery()->getResult();
     }
+
+    /**
+     * Departman yükü: açık projelerdeki açık alt görevler, departmana ve statüye göre. Departman alt görevde yoksa
+     * sorumlunun departmanı; o da yoksa "Departmansız" (anahtar ''). Toplama PHP'de: SQLite/PostgreSQL farkı olmasın.
+     *
+     * @return array<string, array{label: string, todo: int, in_progress: int, on_hold: int, review: int, total: int, overdue: int}>
+     *               Department enum sırasında, boş departmanlar yok, "Departmansız" en sonda
+     */
+    public function departmentLoad(\DateTimeImmutable $today): array
+    {
+        $subTasks = $this->inOpenProjects($this->createQueryBuilder('s')->join('s.task', 't')->join('t.project', 'p'))
+            ->leftJoin('s.assignee', 'u')->addSelect('u')
+            ->andWhere('s.status NOT IN (:closed)')
+            ->setParameter('closed', [WorkStatus::Done->value, WorkStatus::Cancelled->value])
+            ->getQuery()->getResult();
+
+        $rows = [];
+        foreach ([...Department::cases(), null] as $department) {
+            $rows[$department?->value ?? ''] = [
+                'label' => $department?->label() ?? 'Departmansız',
+                'todo' => 0, 'in_progress' => 0, 'on_hold' => 0, 'review' => 0, 'total' => 0, 'overdue' => 0,
+            ];
+        }
+        /** @var SubTask $s */
+        foreach ($subTasks as $s) {
+            $key = ($s->getDepartment() ?? $s->getAssignee()?->getDepartment())?->value ?? '';
+            ++$rows[$key][$s->getStatus()->value];
+            ++$rows[$key]['total'];
+            if ($s->isOverdue($today)) {
+                ++$rows[$key]['overdue'];
+            }
+        }
+
+        return array_filter($rows, static fn (array $r) => $r['total'] > 0);
+    }
 }
