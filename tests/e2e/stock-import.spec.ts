@@ -31,4 +31,10 @@ test('Excel/CSV ile toplu stok kartı', async ({ page }) => {
   await expect(page).toHaveURL(/\/stok$/);
   await expect(page.getByRole('status')).toContainText('2 stok kartı aktarıldı.');
   await expect(page.locator('main')).toContainText(`Rulman 6204 ${id}`);
+
+  // 8c: aktarılan kartların QR etiketleri
+  await page.goto(`/stok?q=${encodeURIComponent(`Rulman 620`)}`);
+  await page.getByRole('link', { name: 'Etiket yazdır' }).click();
+  await expect(page.locator('#labels .label svg').first()).toBeVisible();
+  await page.screenshot({ path: `${SHOTS}/8c-etiketler.png`, fullPage: true });
 });
