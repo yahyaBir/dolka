@@ -26,6 +26,9 @@
                     <a href="{{ path('app_stock_movement', {code: item.code, kind: 'giris'}) }}" class="btn btn--primary">Giriş</a>
                     <a href="{{ path('app_stock_movement', {code: item.code, kind: 'cikis'}) }}" class="btn btn--outline">Çıkış</a>
                     <a href="{{ path('app_stock_movement', {code: item.code, kind: 'duzeltme'}) }}" class="btn btn--outline">Düzeltme</a>
+                    <a href="{{ path('app_stock_label', {code: item.code}) }}" class="btn btn--ghost" data-turbo="false">
+                        {{ include('_partials/icon.html.twig', {name: 'qr'}) }}Etiket
+                    </a>
                 {% endif %}
                 <a href="{{ path('app_stock_edit', {code: item.code}) }}" class="btn btn--ghost">
                     {{ include('_partials/icon.html.twig', {name: 'edit'}) }}Düzenle

@@ -15,6 +15,12 @@
         </div>
         {% if is_granted('ROLE_DEPO') %}
             <div class="flex flex-wrap gap-2">
+                {% if items is not empty %}
+                    <a href="{{ path('app_stock_labels', app.request.query.all) }}" class="btn btn--ghost" data-turbo="false"
+                       title="Listedeki (süzülmüş) aktif kartların QR etiketleri">
+                        {{ include('_partials/icon.html.twig', {name: 'qr'}) }}Etiket yazdır
+                    </a>
+                {% endif %}
                 <a href="{{ path('app_stock_import') }}" class="btn btn--outline">
                     {{ include('_partials/icon.html.twig', {name: 'file'}) }}Excel'den aktar
                 </a>

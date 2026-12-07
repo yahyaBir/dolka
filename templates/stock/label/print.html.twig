@@ -1,0 +1,50 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Stok etiketleri{% endblock %}
+
+{#
+    Yazdırma sayfası: yan menü yok. A4'te 3 sütun (yaklaşık 63 × 38 mm) etiket; yazıcıda "kenar boşluğu yok / %100" seçilmeli.
+    QR kartın tam adresini taşır.
+#}
+{% block body %}
+    <style>
+        @page { size: A4; margin: 8mm; }
+        .labels { display: grid; grid-template-columns: repeat(3, 63mm); gap: 2mm; justify-content: center; }
+        .label { height: 38mm; box-sizing: border-box; border: 0.2mm dashed #bbb; padding: 2mm; display: flex; gap: 2mm; align-items: center; break-inside: avoid; overflow: hidden; background: #fff; }
+        .label__qr { width: 30mm; height: 30mm; flex-shrink: 0; }
+        .label__qr svg { width: 100%; height: 100%; }
+        .label__qr svg .dark, .label__qr svg path { fill: #000; }
+        @media print {
+            .no-print { display: none !important; }
+            body { background: #fff; }
+            .label { border-color: #ddd; }
+        }
+    </style>
+
+    <div class="no-print sticky top-0 z-10 flex flex-wrap items-center gap-3 border-b border-steel-300 bg-white px-4 py-3">
+        <a href="{{ back }}" class="btn btn--ghost">← Geri</a>
+        <p class="min-w-0 flex-1 text-sm text-steel-600">
+            {{ items|length }} etiket{% if truncated %} (ilk {{ items|length }}; süzgeci daraltın){% endif %} · Yazdırırken ölçek %100, kenar boşluğu "yok" ya da "minimum" seçin.
+        </p>
+        <button type="button" class="btn btn--primary" onclick="window.print()">Yazdır</button>
+    </div>
+
+    <main class="py-4">
+        {% if items is empty %}
+            <p class="px-4 text-steel-500">Etiket basılacak aktif kart yok.</p>
+        {% else %}
+            <div class="labels" id="labels">
+                {% for item in items %}
+                    <div class="label" data-code="{{ item.code }}">
+                        <div class="label__qr">{{ qr_svg(url('app_stock_show', {code: item.code})) }}</div>
+                        <div class="min-w-0 leading-tight">
+                            <p class="font-mono text-[13pt] font-bold text-black">{{ item.code }}</p>
+                            <p class="mt-1 line-clamp-3 text-[8.5pt] font-semibold text-black">{{ item.name }}</p>
+                            <p class="mt-1 truncate text-[7pt] text-steel-600">{{ item.category.name }}{% if item.location %} · {{ item.location }}{% endif %}</p>
+                        </div>
+                    </div>
+                {% endfor %}
+            </div>
+        {% endif %}
+    </main>
+{% endblock %}
