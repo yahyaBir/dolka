@@ -130,7 +130,7 @@ final class MachineTypeTest extends DatabaseTestCase
 
         $crawler = $this->client->followRedirect();
         $rows = $crawler->filter('#machine-types li')->each(static fn ($li) => preg_replace('/\s+/', ' ', trim($li->text())));
-        self::assertSame(['Rotary Line Rotary Line düzenle', 'Sıvı Dolum Makinesi Pasif Sıvı Dolum Makinesi düzenle'], $rows, 'Aktifler önce, pasif rozetli');
+        self::assertSame(['Rotary Line Rotary Line düzenle Şablon yok', 'Sıvı Dolum Makinesi Pasif Sıvı Dolum Makinesi düzenle Şablon yok'], $rows, 'Aktifler önce, pasif rozetli');
 
         $this->client->request('GET', '/makine-tipleri/'.$type->getId().'/duzenle');
         $this->client->submitForm('Değişiklikleri kaydet', ['machine_type[active]' => true]);

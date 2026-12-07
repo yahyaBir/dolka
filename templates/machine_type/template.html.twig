@@ -1,0 +1,81 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ machine_type.name }} şablonu{% endblock %}
+
+{% block content %}
+    <nav aria-label="Konum" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-steel-500">
+        <a href="{{ path('app_machine_type_index') }}" class="hover:text-ink">Makine tipleri</a>
+        <span aria-hidden="true">›</span>
+        <span>{{ machine_type.name }}</span>
+    </nav>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">{{ machine_type.name }} şablonu</h1>
+
+    {% if not machine_type.hasTemplate %}
+        <div class="mt-8 rounded-md border border-dashed border-steel-300 bg-white px-6 py-10 text-center">
+            <p class="font-display text-xl font-semibold">Bu tipin şablonu yok</p>
+            <p class="mx-auto mt-2 max-w-xl text-steel-500">
+                İyi kurulmuş bir projeyi açın ve "Şablon yap" düğmesine basın. Görevleri, alt görevleri ve malzemeleri
+                bu tipin şablonu olur; o tipte yeni proje açarken hazır gelir.
+            </p>
+        </div>
+    {% else %}
+        {% set size = machine_type.templateSize %}
+        <div class="mt-2 flex flex-wrap items-center justify-between gap-4">
+            <p class="text-steel-600">
+                {{ size.tasks }} görev · {{ size.subTasks }} alt görev · {{ size.materials }} malzeme
+                {% if machine_type.templateSource %}· <a href="{{ path('app_project_show', {code: machine_type.templateSource}) }}" class="font-mono hover:underline">{{ machine_type.templateSource }}</a> projesinden{% endif %}
+                {% if machine_type.templateUpdatedAt %}· {{ machine_type.templateUpdatedAt|date('d.m.Y H:i') }}{% endif %}
+            </p>
+            <form method="post" action="{{ path('app_machine_type_template_remove', {id: machine_type.id}) }}"
+                  data-turbo-confirm="{{ machine_type.name }} şablonu kaldırılsın mı? Mevcut projeler etkilenmez.">
+                <input type="hidden" name="_token" value="{{ csrf_token('template_remove_' ~ machine_type.id) }}">
+                <button type="submit" class="btn btn--outline">{{ include('_partials/icon.html.twig', {name: 'trash'}) }}Şablonu kaldır</button>
+            </form>
+        </div>
+        <p class="mt-1 text-sm text-steel-500">Değiştirmek için bir projeyi düzenleyip yeniden "Şablon yap" deyin; şablon yenisiyle değişir.</p>
+
+        <ol class="mt-6 space-y-4">
+            {% for task in machine_type.template.tasks %}
+                <li class="overflow-hidden rounded-md border border-steel-300 bg-white">
+                    <div class="flex flex-wrap items-baseline gap-x-3 gap-y-1 border-b border-steel-200 px-4 py-3">
+                        <span class="font-mono text-sm text-steel-500">#{{ loop.index }}</span>
+                        <span class="font-display text-lg font-semibold">{{ task.title }}</span>
+                        {% if task.priority != 'normal' %}<span class="badge badge--muted">{{ enum('App\\Enum\\Priority').from(task.priority).label }}</span>{% endif %}
+                    </div>
+                    {% if task.subTasks is empty %}
+                        <p class="px-4 py-3 text-sm text-steel-500">Alt görev yok.</p>
+                    {% else %}
+                        <ul class="divide-y divide-steel-200">
+                            {% for sub in task.subTasks %}
+                                <li class="px-4 py-3">
+                                    <p class="flex flex-wrap gap-x-3">
+                                        <span class="font-semibold">{{ sub.title }}</span>
+                                        <span class="text-sm text-steel-500">
+                                            {{ sub.department ? enum('App\\Enum\\Department').from(sub.department).label : 'Departman yok' }}
+                                            {% if sub.estimatedHours %}· {{ sub.estimatedHours }} saat{% endif %}
+                                        </span>
+                                    </p>
+                                    {% if sub.materials is not empty %}
+                                        <ul class="mt-1 space-y-0.5 text-sm text-steel-600">
+                                            {% for m in sub.materials %}
+                                                {% set item = items[m.item] ?? null %}
+                                                <li>
+                                                    {% if item %}
+                                                        {{ item.code }} {{ item.name }} — {{ m.quantity|qty }} {{ item.unit.label }}
+                                                        {% if not item.active %}<span class="badge badge--muted">Pasif: eklenmez</span>{% endif %}
+                                                    {% else %}
+                                                        <span class="text-steel-500">Silinmiş stok kartı (eklenmez)</span>
+                                                    {% endif %}
+                                                </li>
+                                            {% endfor %}
+                                        </ul>
+                                    {% endif %}
+                                </li>
+                            {% endfor %}
+                        </ul>
+                    {% endif %}
+                </li>
+            {% endfor %}
+        </ol>
+    {% endif %}
+{% endblock %}

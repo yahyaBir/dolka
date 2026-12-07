@@ -1,0 +1,38 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}{{ project.code }} · şablon olarak kaydet{% endblock %}
+
+{% block content %}
+    <nav aria-label="Konum" class="flex flex-wrap items-center gap-1.5 text-sm font-medium text-steel-500">
+        <a href="{{ path('app_project_index') }}" class="hover:text-ink">Projeler</a>
+        <span aria-hidden="true">›</span>
+        <a href="{{ path('app_project_show', {code: project.code}) }}" class="font-mono hover:text-ink">{{ project.code }}</a>
+    </nav>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Şablon olarak kaydet</h1>
+    <p class="mt-2 max-w-2xl text-steel-600">
+        Bu projenin görevleri, alt görevleri (departman ve tahmini süreleriyle) ve planlanan malzemeleri seçtiğiniz
+        makine tipinin şablonu olur. O tipte yeni proje açarken bu işler tek tıkla hazır gelir.
+        Kişiler, tarihler, statüler ve iptal edilen alt görevler şablona alınmaz. Tipin eski şablonu varsa yenisiyle değişir.
+    </p>
+
+    <form method="post" class="mt-8 max-w-xl rounded-md border border-steel-300 bg-white p-5 sm:p-6">
+        {% if error %}<p class="form-alert mb-4" role="alert">{{ error }}</p>{% endif %}
+        <input type="hidden" name="_token" value="{{ csrf_token('project_template_' ~ project.id) }}">
+        <label for="template-type" class="field__label">Makine tipi</label>
+        {% if types is empty %}
+            <p class="text-steel-500">Önce <a href="{{ path('app_machine_type_index') }}" class="font-semibold text-brand hover:underline">makine tipi ekleyin</a>.</p>
+        {% else %}
+            <select id="template-type" name="machine_type" class="input input--select" required>
+                {% for type in types %}
+                    <option value="{{ type.id }}" {{ project.machineType and project.machineType.id == type.id ? 'selected' }}>
+                        {{ type.name }}{% if type.hasTemplate %} (şablonu var, değişecek){% endif %}
+                    </option>
+                {% endfor %}
+            </select>
+            <div class="mt-6 flex flex-wrap gap-3">
+                <button type="submit" class="btn btn--primary">{{ include('_partials/icon.html.twig', {name: 'layers'}) }}Şablon olarak kaydet</button>
+                <a href="{{ path('app_project_show', {code: project.code}) }}" class="btn btn--ghost">Vazgeç</a>
+            </div>
+        {% endif %}
+    </form>
+{% endblock %}

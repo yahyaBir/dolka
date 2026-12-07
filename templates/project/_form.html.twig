@@ -10,6 +10,7 @@
         </div>
         {{ form_row(form.manager) }}
         {% if form.status is defined %}{{ form_row(form.status) }}{% endif %}
+        {% if form.fromTemplate is defined %}{{ form_row(form.fromTemplate) }}{% endif %}
     </fieldset>
 
     <fieldset class="mt-6 rounded-md border border-steel-300 bg-white p-5 sm:p-6">
