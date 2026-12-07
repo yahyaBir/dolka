@@ -21,6 +21,10 @@ Dosya başına 20 MB, tek seferde 10 dosya: PHP'nin `upload_max_filesize` ve `po
 en az bu kadar olmalı (yukarıdaki komut gibi ya da php.ini'de). Canlıda web sunucusunun gövde sınırı da
 (ör. nginx `client_max_body_size 210m`) buna göre ayarlanmalı.
 
+**Önemli:** `var/uploads/` veritabanı gibi kalıcı veridir. Canlıya her kurulumda korunmalı (yeni sürümle
+silinmemeli; kalıcı bir klasöre/diske bağlanmalı) ve veritabanı yedeğiyle birlikte yedeklenmelidir.
+Yalnızca veritabanını geri yüklemek eklerin kaydını getirir ama dosyaları getirmez.
+
 ## Testler
 
 Üç katman var; her faz bu üçüyle birlikte teslim edilir.
