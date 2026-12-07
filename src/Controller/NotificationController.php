@@ -58,7 +58,7 @@ final class NotificationController extends AbstractController
         return $this->redirectToRoute('app_notification_index', [], Response::HTTP_SEE_OTHER);
     }
 
-    /** Bildirimi okundu yapar ve yorumun bulunduğu sayfaya, yorumun hizasına götürür. */
+    /** Bildirimi okundu yapar ve ilgili yere götürür: yorumun hizası, alt görev ya da stok kartı. */
     #[Route('/{id}', name: 'app_notification_open', requirements: ['id' => '\d+'], methods: ['GET'])]
     public function open(int $id, #[CurrentUser] User $user): RedirectResponse
     {
@@ -71,10 +71,20 @@ final class NotificationController extends AbstractController
         $this->em->flush();
 
         $comment = $notification->getComment();
-        $page = null !== $comment->getSubTask()
-            ? $this->generateUrl('app_subtask_show', ['id' => $comment->getSubTask()->getId()])
-            : $this->generateUrl('app_task_show', ['id' => $comment->getTask()->getId()]);
+        if (null !== $comment) {
+            $page = null !== $comment->getSubTask()
+                ? $this->generateUrl('app_subtask_show', ['id' => $comment->getSubTask()->getId()])
+                : $this->generateUrl('app_task_show', ['id' => $comment->getTask()->getId()]);
 
-        return $this->redirect($page.'#yorum-'.$comment->getId(), Response::HTTP_SEE_OTHER);
+            return $this->redirect($page.'#yorum-'.$comment->getId(), Response::HTTP_SEE_OTHER);
+        }
+        if (null !== $item = $notification->getStockItem()) {
+            return $this->redirectToRoute('app_stock_show', ['code' => $item->getCode()], Response::HTTP_SEE_OTHER);
+        }
+        if (null !== $subTask = $notification->getSubTask()) {
+            return $this->redirectToRoute('app_subtask_show', ['id' => $subTask->getId()], Response::HTTP_SEE_OTHER);
+        }
+
+        return $this->redirectToRoute('app_notification_index', [], Response::HTTP_SEE_OTHER);
     }
 }

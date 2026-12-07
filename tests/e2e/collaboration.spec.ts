@@ -60,9 +60,11 @@ test.describe.serial('Yorumlar ve dosyalar', () => {
   test('çalışan zilden yoruma gider ve yanıtlar', async ({ page }) => {
     await login(page, USERS.worker);
 
+    // Ortak E2E veritabanında başka akışlardan (ör. iş atama) bildirim de gelebilir: kesin sayı yerine azalmaya bakılır.
     const badge = page.locator('#sidebar [data-unread-badge]');
     await expect(badge).toBeVisible();
-    await expect(badge).toHaveText('1');
+    const unreadBefore = Number(await badge.textContent());
+    expect(unreadBefore).toBeGreaterThanOrEqual(1);
 
     await page.locator('#sidebar').getByRole('link', { name: /Bildirimler/ }).click();
     await expect(page).toHaveURL('/bildirimler');
@@ -72,7 +74,11 @@ test.describe.serial('Yorumlar ve dosyalar', () => {
     await item.getByRole('link').click();
 
     await expect(page).toHaveURL(new RegExp(`${taskUrl}#yorum-\\d+$`));
-    await expect(badge).toBeHidden();
+    if (unreadBefore === 1) {
+      await expect(badge).toBeHidden();
+    } else {
+      await expect(badge).toHaveText(String(unreadBefore - 1));
+    }
 
     // Yanıt
     const box = page.getByRole('combobox', { name: 'Yorum' }).last();
