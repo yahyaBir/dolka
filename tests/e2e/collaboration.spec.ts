@@ -22,7 +22,7 @@ test.describe.serial('Yorumlar ve dosyalar', () => {
     await page.goto('/projeler/yeni');
     await page.getByLabel('Proje adı').fill(`Yorum projesi ${id}`);
     await page.getByRole('button', { name: 'Projeyi oluştur' }).click();
-    await page.getByRole('link', { name: 'Görev ekle' }).first().click();
+    await page.getByRole('link', { name: 'Görev ekle', exact: true }).first().click();
     await page.getByLabel('Görev başlığı').fill(taskTitle);
     await page.getByRole('button', { name: 'Görevi ekle' }).click();
     await expect(page).toHaveURL(/\/gorevler\/\d+$/);

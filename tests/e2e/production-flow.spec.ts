@@ -31,7 +31,7 @@ test.describe.serial('Üretim akışı', () => {
     await expect(page.getByRole('cell', { name: machineType }).or(page.getByText(machineType).first())).toBeVisible();
 
     await page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: 'Projeler' }).click();
-    await page.getByRole('link', { name: 'Proje ekle' }).click();
+    await page.getByRole('link', { name: 'Proje ekle', exact: true }).click();
     await page.getByLabel('Proje adı').fill(projectName);
     await page.getByLabel('Müşteri').fill('ABC Kozmetik A.Ş.');
     await page.getByLabel('Makine tipi', { exact: true }).selectOption({ label: machineType });
@@ -41,12 +41,12 @@ test.describe.serial('Üretim akışı', () => {
     await expect(page.getByRole('heading', { level: 1 })).toContainText(projectName);
     projectUrl = new URL(page.url()).pathname;
 
-    await page.getByRole('link', { name: 'Görev ekle' }).first().click();
+    await page.getByRole('link', { name: 'Görev ekle', exact: true }).first().click();
     await page.getByLabel('Görev başlığı').fill(taskTitle);
     await page.getByRole('button', { name: 'Görevi ekle' }).click();
     await expect(page.getByRole('heading', { level: 1 })).toContainText(taskTitle);
 
-    await page.getByRole('link', { name: 'Alt görev ekle' }).first().click();
+    await page.getByRole('link', { name: 'Alt görev ekle', exact: true }).first().click();
     await page.getByLabel('Alt görev başlığı').fill(subTaskTitle);
     await page.getByLabel('Sorumlu').selectOption({ label: USERS.worker.fullName });
     await page.getByRole('button', { name: 'Alt görevi ekle' }).click();
@@ -103,7 +103,7 @@ test.describe.serial('Üretim akışı', () => {
     await login(page, USERS.worker);
     await page.goto(projectUrl);
     // Proje sayfasını görebilir ama düzenleme/ekleme düğmeleri yoktur
-    await expect(page.getByRole('link', { name: 'Görev ekle' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Görev ekle', exact: true })).toHaveCount(0);
     const res = await page.goto(`${projectUrl}/duzenle`);
     expect(res?.status()).toBe(403);
   });

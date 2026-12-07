@@ -9,7 +9,7 @@ test.describe.serial('Stok kartları', () => {
   test('yönetici teknik alanlı kategori tanımlar', async ({ page }) => {
     await login(page, USERS.admin);
     await page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: 'Kategoriler' }).click();
-    await page.getByRole('link', { name: 'Kategori ekle' }).first().click();
+    await page.getByRole('link', { name: 'Kategori ekle', exact: true }).first().click();
 
     await page.getByLabel('Kategori adı').fill('Sac');
     await page.getByLabel('Kısaltma').fill('sac');
@@ -91,7 +91,7 @@ test.describe.serial('Stok kartları', () => {
     await login(page, USERS.worker);
     await page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: 'Stok kartları' }).click();
     await expect(page.getByRole('navigation', { name: 'Ana menü' }).getByRole('link', { name: 'Kategoriler' })).toHaveCount(0);
-    await expect(page.getByRole('link', { name: 'Stok kartı ekle' })).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Stok kartı ekle', exact: true })).toHaveCount(0);
 
     await page.goto('/stok/SAC-0001');
     const main = page.getByRole('main');

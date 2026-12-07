@@ -40,21 +40,21 @@ test.describe.serial('Görev malzemeleri', () => {
     await page.goto('/projeler/yeni');
     await page.getByLabel('Proje adı').fill(`Malzeme projesi ${id}`);
     await page.getByRole('button', { name: 'Projeyi oluştur' }).click();
-    await page.getByRole('link', { name: 'Görev ekle' }).first().click();
+    await page.getByRole('link', { name: 'Görev ekle', exact: true }).first().click();
     await page.getByLabel('Görev başlığı').fill('Şasi imalatı');
     await page.getByRole('button', { name: 'Görevi ekle' }).click();
     await expect(page).toHaveURL(/\/gorevler\/\d+$/);
     taskUrl = new URL(page.url()).pathname;
 
     for (const title of [welding, frame]) {
-      await page.getByRole('link', { name: 'Alt görev ekle' }).first().click();
+      await page.getByRole('link', { name: 'Alt görev ekle', exact: true }).first().click();
       await page.getByLabel('Alt görev başlığı').fill(title);
       await page.getByLabel('Sorumlu').selectOption({ label: USERS.worker.fullName });
       await page.getByRole('button', { name: 'Alt görevi ekle' }).click();
     }
 
     const addMaterial = async (subTask: string, quantity: string) => {
-      await page.getByRole('link', { name: 'Malzeme ekle' }).click();
+      await page.getByRole('link', { name: 'Malzeme ekle', exact: true }).click();
       await page.getByLabel('Stok kartı').selectOption({ label: `${prefix}-0001 · ${itemName} (kg)` });
       await page.getByLabel('Tüketecek alt görev').selectOption({ label: subTask });
       await page.getByLabel('Planlanan miktar').fill(quantity);
