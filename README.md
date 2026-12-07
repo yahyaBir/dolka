@@ -25,6 +25,11 @@ en az bu kadar olmalı (yukarıdaki komut gibi ya da php.ini'de). Canlıda web s
 silinmemeli; kalıcı bir klasöre/diske bağlanmalı) ve veritabanı yedeğiyle birlikte yedeklenmelidir.
 Yalnızca veritabanını geri yüklemek eklerin kaydını getirir ama dosyaları getirmez.
 
+## Canlıya alma
+
+Sunucu kurulumu, yedekleme ve yeni sürüm yükleme: [docs/CANLIYA-ALMA.md](docs/CANLIYA-ALMA.md).
+Kısaca: `deploy/` klasöründe nginx ve PHP ayarları, gece yedeği (`backup.sh`) ve güncelleme betiği (`update.sh`) var.
+
 ## Testler
 
 Üç katman var; her faz bu üçüyle birlikte teslim edilir.
