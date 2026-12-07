@@ -13,8 +13,11 @@ php bin/console tailwind:build          # CSS'i üret (geliştirirken: --watch)
 php bin/console doctrine:database:create
 php bin/console doctrine:migrations:migrate
 php bin/console app:user:create admin "Ad Soyad" --admin   # ilk yönetici
-php -d upload_max_filesize=20M -d post_max_size=210M -S 127.0.0.1:8000 -t public bin/dev-router.php
+composer serve      # CSS'i derler ve sunucuyu açar: http://127.0.0.1:8000 (aynı ağdaki telefondan da açılır)
 ```
+
+`composer serve` sunucuyu Xdebug kapalı başlatır: Xdebug `develop` modundayken PHP'nin yerleşik sunucusu
+Symfony'yi yükleyemiyor ("SymfonyRuntime not found"). Elle başlatırken de `-d xdebug.mode=off` ekleyin.
 
 Dosya ekleri `var/uploads/attachments/` altında saklanır (public/ dışında, yalnızca girişle indirilir).
 Dosya başına 20 MB, tek seferde 10 dosya: PHP'nin `upload_max_filesize` ve `post_max_size` ayarları

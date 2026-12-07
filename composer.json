@@ -92,7 +92,15 @@
         ],
         "post-update-cmd": [
             "@auto-scripts"
+        ],
+        "serve": [
+            "Composer\\Config::disableProcessTimeout",
+            "@php bin/console tailwind:build",
+            "@php -d xdebug.mode=off -d upload_max_filesize=20M -d post_max_size=210M -S 0.0.0.0:8000 -t public bin/dev-router.php"
         ]
+    },
+    "scripts-descriptions": {
+        "serve": "Geliştirme sunucusunu başlatır: http://127.0.0.1:8000 (aynı ağdaki telefondan da açılır)"
     },
     "conflict": {
         "symfony/symfony": "*"
