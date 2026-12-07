@@ -80,9 +80,11 @@ final class PlanningAccessTest extends DatabaseTestCase
         $this->client->request('GET', '/projeler');
         self::assertSelectorTextNotContains('main', 'Proje ekle');
 
+        // Düğmeler hedef adresleriyle aranır: etkinlik listesindeki "Görev eklendi" gibi cümleler karışmasın.
         $this->client->request('GET', $urls['view'][1]);
-        self::assertSelectorTextNotContains('main', 'Görev ekle');
-        self::assertSelectorTextNotContains('main', 'Alt görev ekle');
+        self::assertSelectorNotExists('main a[href$="/gorevler/yeni"]');
+        self::assertSelectorNotExists('main a[href$="/alt-gorevler/yeni"]');
+        self::assertSelectorNotExists('main a[href$="/duzenle"]');
         self::assertSelectorTextNotContains('main', 'Düzenle');
     }
 

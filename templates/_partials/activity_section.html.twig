@@ -1,0 +1,12 @@
+{# Sayfanın altındaki "Etkinlik" bölümü. logs: ActivityLog[]; more_url: yöneticiye "Tümünü gör" bağlantısı (isteğe bağlı). #}
+    <section id="etkinlik" class="mt-10" aria-labelledby="etkinlik-baslik">
+        <div class="flex flex-wrap items-end justify-between gap-4">
+            <h2 id="etkinlik-baslik" class="font-display text-2xl font-bold">Etkinlik</h2>
+            {% if is_granted('ROLE_ADMIN') and more_url is defined %}
+                <a href="{{ more_url }}" class="text-sm font-semibold text-brand hover:underline">Tümünü gör</a>
+            {% endif %}
+        </div>
+        <div class="mt-4 overflow-hidden rounded-md border border-steel-300 bg-white">
+            {{ include('_partials/activity_list.html.twig', {logs: logs, context: 'none'}) }}
+        </div>
+    </section>
