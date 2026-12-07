@@ -136,4 +136,20 @@ final class NotificationTest extends DatabaseTestCase
         self::assertResponseHeaderSame('Content-Type', 'application/json');
         self::assertSame(['unread' => 1], json_decode((string) $this->client->getResponse()->getContent(), true));
     }
+
+    public function testExpiredSessionCountPollDoesNotBecomeTheLoginTarget(): void
+    {
+        // unread_controller.js bu başlığı gönderir; göndermezse girişten sonra kullanıcı çıplak JSON'a düşer.
+        $this->client->request('GET', '/bildirimler/sayi', server: ['HTTP_X_REQUESTED_WITH' => 'XMLHttpRequest']);
+
+        $this->client->request('GET', '/giris');
+        $this->client->submitForm('Giriş yap', ['_username' => 'usta', '_password' => self::PASSWORD]);
+        self::assertResponseRedirects('/');
+    }
+
+    public function testUnreadPollerSendsTheAjaxHeader(): void
+    {
+        $js = (string) file_get_contents(dirname(__DIR__, 3).'/assets/controllers/unread_controller.js');
+        self::assertStringContainsString("'X-Requested-With': 'XMLHttpRequest'", $js);
+    }
 }

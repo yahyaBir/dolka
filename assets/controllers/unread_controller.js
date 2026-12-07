@@ -22,7 +22,11 @@ export default class extends Controller {
     async refresh() {
         if (document.visibilityState !== 'visible' || !this.urlValue) return;
         try {
-            const response = await fetch(this.urlValue, { headers: { Accept: 'application/json' }, credentials: 'same-origin' });
+            // X-Requested-With: oturum düşmüşse Symfony bu adresi "girişten sonra dönülecek sayfa" diye saklamasın.
+            const response = await fetch(this.urlValue, {
+                headers: { Accept: 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                credentials: 'same-origin',
+            });
             if (!response.ok || !response.headers.get('Content-Type')?.includes('json')) return;
             const { unread } = await response.json();
             this.badgeTargets.forEach((badge) => {
