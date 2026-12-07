@@ -1,0 +1,30 @@
+{% extends 'base.html.twig' %}
+
+{# Üretim ortamında (APP_DEBUG=0) gösterilen hata sayfası. Geliştirmede Symfony'nin ayrıntılı sayfası çıkar. #}
+{% set code = status_code|default(500) %}
+{% set texts = {
+    403: ['Bu sayfaya erişiminiz yok', 'Bu işlem için yetkiniz bulunmuyor. Gerekirse yöneticinizle görüşün.'],
+    404: ['Sayfa bulunamadı', 'Aradığınız kayıt silinmiş, taşınmış ya da adres yanlış yazılmış olabilir.'],
+    405: ['Bu işlem bu şekilde yapılamaz', 'Sayfayı yenileyip tekrar deneyin.'],
+    413: ['Dosya çok büyük', 'Yüklediğiniz dosyalar izin verilen boyutu aşıyor. Dosya başına en fazla 20 MB yükleyebilirsiniz.'],
+} %}
+{% set title = texts[code][0] ?? 'Bir şeyler ters gitti' %}
+{% set message = texts[code][1] ?? 'Beklenmeyen bir hata oluştu ve kaydedildi. Birkaç dakika sonra tekrar deneyin; sürerse yöneticinize haber verin.' %}
+
+{% block title %}{{ title }}{% endblock %}
+
+{% block body %}
+<main class="flex min-h-dvh items-center justify-center bg-steel-100 px-6 py-12">
+    <div class="w-full max-w-md">
+        <div class="hazard mb-8 h-2 w-24 rounded-sm" aria-hidden="true"></div>
+        <p class="font-display text-6xl font-bold leading-none text-steel-400">{{ code }}</p>
+        <h1 class="mt-3 font-display text-3xl font-bold">{{ title }}</h1>
+        <p class="mt-3 text-steel-600">{{ message }}</p>
+        <div class="mt-8 flex flex-wrap gap-3">
+            <a href="{{ path('app_dashboard') }}" class="inline-flex items-center rounded-md bg-ink px-4 py-2.5 font-semibold text-white hover:bg-ink/90">Ana sayfaya dön</a>
+            <a href="javascript:history.back()" class="inline-flex items-center rounded-md border border-steel-300 bg-white px-4 py-2.5 font-semibold text-steel-700 hover:bg-steel-50">Geri</a>
+        </div>
+        <p class="mt-10 font-display text-lg font-bold tracking-wide text-steel-400">DOLKA · Üretim Takip</p>
+    </div>
+</main>
+{% endblock %}
