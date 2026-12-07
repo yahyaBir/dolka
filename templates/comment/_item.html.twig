@@ -1,0 +1,23 @@
+{# Tek yorum. Değişken: c (Comment). Düzenleme bu çerçevenin içinde açılır (Turbo Frame). #}
+<article id="yorum-{{ c.id }}" class="scroll-mt-20 px-4 py-4 target:bg-brand-soft" data-test="comment">
+    <turbo-frame id="yorum-cerceve-{{ c.id }}">
+        <header class="flex flex-wrap items-baseline gap-x-2 text-sm">
+            <span class="font-semibold">{{ c.author ? c.author.fullName : 'Silinmiş kullanıcı' }}</span>
+            <time datetime="{{ c.createdAt|date('c') }}" class="text-steel-500">{{ c.createdAt|date('d.m.Y H:i') }}</time>
+            {% if c.editedAt %}
+                <span class="text-steel-500" title="{{ c.editedAt|date('d.m.Y H:i') }}">· düzenlendi</span>
+            {% endif %}
+            {% if c.isOwnedBy(app.user) or is_granted('ROLE_ADMIN') %}
+                <span class="ml-auto flex items-center gap-1">
+                    <a href="{{ path('app_comment_edit', {id: c.id}) }}" class="btn btn--ghost px-2 py-1 text-sm">Düzenle</a>
+                    <form method="post" action="{{ path('app_comment_delete', {id: c.id}) }}" data-turbo-frame="_top"
+                          data-turbo-confirm="Bu yorum silinsin mi?">
+                        <input type="hidden" name="_token" value="{{ csrf_token('comment_delete_' ~ c.id) }}">
+                        <button type="submit" class="btn btn--ghost px-2 py-1 text-sm text-danger">Sil</button>
+                    </form>
+                </span>
+            {% endif %}
+        </header>
+        <div class="comment-body mt-1 break-words leading-relaxed">{{ c.body|comment_body }}</div>
+    </turbo-frame>
+</article>

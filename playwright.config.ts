@@ -33,7 +33,7 @@ export default defineConfig({
     { name: 'mobil', use: { ...devices['Pixel 7'] }, testMatch: /(mobile|auth)\.spec\.ts/ },
   ],
   webServer: {
-    command: `php -d variables_order=EGPCS -d xdebug.mode=off -S 127.0.0.1:${PORT} -t public bin/dev-router.php`,
+    command: `php -d variables_order=EGPCS -d xdebug.mode=off -d upload_max_filesize=20M -d post_max_size=210M -S 127.0.0.1:${PORT} -t public bin/dev-router.php`,
     url: `http://127.0.0.1:${PORT}/giris`,
     env: E2E_ENV,
     reuseExistingServer: !process.env.CI,

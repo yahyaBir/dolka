@@ -7,6 +7,8 @@
 # Put parameters here that don't need to change on each machine where the app is deployed
 # https://symfony.com/doc/current/best_practices.html#use-parameters-for-application-configuration
 parameters:
+    # Dosya ekleri public/ dışında saklanır (AttachmentStorage).
+    app.upload_dir: '%kernel.project_dir%/var/uploads/attachments'
 
 services:
     # default configuration for services in *this* file
@@ -24,6 +26,8 @@ services:
 
 # Testlerde servisleri container'dan doğrudan alabilmek için (henüz bir controller kullanmasa bile).
 when@test:
+    parameters:
+        app.upload_dir: '%kernel.project_dir%/var/test-uploads'
     services:
         _defaults:
             autowire: true
@@ -31,3 +35,7 @@ when@test:
             public: true
         App\Service\:
             resource: '../src/Service/'
+
+when@e2e:
+    parameters:
+        app.upload_dir: '%kernel.project_dir%/var/e2e-uploads'

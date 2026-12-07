@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Bildirimler{% endblock %}
+
+{% block content %}
+    <div class="flex flex-wrap items-end justify-between gap-4">
+        <div>
+            <h1 class="font-display text-3xl font-bold">Bildirimler</h1>
+            <p class="mt-1 text-steel-500">Bir yorumda anıldığınızda burada görünür.</p>
+        </div>
+        {% if unread > 0 %}
+            <form method="post" action="{{ path('app_notification_read_all') }}">
+                <input type="hidden" name="_token" value="{{ csrf_token('notification_read_all') }}">
+                <button type="submit" class="btn btn--outline">Tümünü okundu yap</button>
+            </form>
+        {% endif %}
+    </div>
+
+    <div class="mt-6 overflow-hidden rounded-md border border-steel-300 bg-white">
+        {% if notifications is empty %}
+            <p class="px-4 py-5 text-steel-500">Henüz bildiriminiz yok.</p>
+        {% else %}
+            <ul class="divide-y divide-steel-200">
+                {% for n in notifications %}
+                    {% set c = n.comment %}
+                    <li data-test="notification" data-unread="{{ n.read ? 'false' : 'true' }}">
+                        {# Turbo'suz: yönlendirmedeki #yorum-… korunsun, sayfa yoruma kaysın. #}
+                        <a href="{{ path('app_notification_open', {id: n.id}) }}" data-turbo="false"
+                           class="flex gap-3 px-4 py-3 hover:bg-steel-100 {{ n.read ? '' : 'bg-brand-soft/60' }}">
+                            <span class="mt-2 size-2 shrink-0 rounded-full {{ n.read ? 'bg-transparent' : 'bg-brand' }}" aria-hidden="true"></span>
+                            <span class="min-w-0 flex-1">
+                                <span class="block">
+                                    <span class="{{ n.read ? 'font-medium' : 'font-bold' }}">{{ n.actor ? n.actor.fullName : 'Silinmiş kullanıcı' }} seni andı</span>
+                                    <span class="text-steel-600">· {{ c.task.key }} {{ c.task.title }}{% if c.subTask %} · {{ c.subTask.title }}{% endif %}</span>
+                                </span>
+                                <span class="mt-0.5 block truncate text-sm text-steel-500">{% set text = c.body|replace({"\n": ' '}) %}{{ text|length > 120 ? text|slice(0, 119) ~ '…' : text }}</span>
+                                <time datetime="{{ n.createdAt|date('c') }}" class="mt-0.5 block text-xs text-steel-500">{{ n.createdAt|date('d.m.Y H:i') }}</time>
+                            </span>
+                            {% if not n.read %}<span class="sr-only">(okunmadı)</span>{% endif %}
+                        </a>
+                    </li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+    </div>
+{% endblock %}

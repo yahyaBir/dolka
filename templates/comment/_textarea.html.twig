@@ -1,0 +1,14 @@
+{#
+    Yorum kutusu + `@` ile kişi seçme listesi (mention_controller.js). Değişkenler: id, value (varsayılan boş).
+    Kişi listesi sayfaya gömülür (aktif kullanıcılar); ayrı bir arama adresi yok.
+#}
+<div class="relative" data-controller="mention" data-mention-users-value="{{ mention_users()|json_encode }}">
+    <label for="{{ id }}" class="sr-only">Yorum</label>
+    <textarea id="{{ id }}" name="body" rows="3" required maxlength="5000"
+              class="input min-h-24 w-full resize-y" placeholder="Yorum yazın… Birini anmak için @ yazın."
+              data-mention-target="input"
+              data-action="input->mention#update keydown->mention#keydown blur->mention#closeSoon"
+              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="{{ id }}-kisiler">{{ value|default('') }}</textarea>
+    <ul id="{{ id }}-kisiler" role="listbox" hidden data-mention-target="list"
+        class="absolute left-0 z-30 mt-1 max-h-64 w-72 max-w-full overflow-auto rounded-md border border-steel-300 bg-white py-1 shadow-lg"></ul>
+</div>
