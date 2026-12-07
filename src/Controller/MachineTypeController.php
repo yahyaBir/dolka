@@ -6,6 +6,7 @@ use App\Entity\MachineType;
 use App\Entity\User;
 use App\Form\MachineTypeType;
 use App\Repository\MachineTypeRepository;
+use App\Repository\StockItemRepository;
 use Doctrine\ORM\EntityManagerInterface;
 use Symfony\Bundle\FrameworkBundle\Controller\AbstractController;
 use Symfony\Component\HttpFoundation\Request;
@@ -67,5 +68,37 @@ final class MachineTypeController extends AbstractController
             'machine_type' => $machineType,
             'original_name' => $originalName,
         ], new Response(null, $form->isSubmitted() ? 422 : 200));
+    }
+
+    /** Tipin iş şablonu: görev → alt görev → malzeme ağacı (salt okunur; değiştirmek için projeden yeniden kaydedilir). */
+    #[Route('/{id}/sablon', name: 'app_machine_type_template', requirements: ['id' => '\d+'], methods: ['GET'])]
+    public function template(MachineType $machineType, StockItemRepository $stockItems): Response
+    {
+        $ids = [];
+        foreach ($machineType->getTemplate()['tasks'] ?? [] as $task) {
+            foreach ($task['subTasks'] as $sub) {
+                array_push($ids, ...array_column($sub['materials'], 'item'));
+            }
+        }
+        $items = [];
+        foreach ([] === $ids ? [] : $stockItems->findBy(['id' => array_unique($ids)]) as $item) {
+            $items[$item->getId()] = $item;
+        }
+
+        return $this->render('machine_type/template.html.twig', ['machine_type' => $machineType, 'items' => $items]);
+    }
+
+    #[Route('/{id}/sablon/kaldir', name: 'app_machine_type_template_remove', requirements: ['id' => '\d+'], methods: ['POST'])]
+    public function removeTemplate(Request $request, MachineType $machineType): Response
+    {
+        if ($this->isCsrfTokenValid('template_remove_'.$machineType->getId(), (string) $request->request->get('_token'))) {
+            $machineType->setTemplate(null, null, null);
+            $this->em->flush();
+            $this->addFlash('success', sprintf('"%s" şablonu kaldırıldı.', $machineType->getName()));
+        } else {
+            $this->addFlash('error', 'Oturum süresi doldu. Sayfayı yenileyip tekrar deneyin.');
+        }
+
+        return $this->redirectToRoute('app_machine_type_template', ['id' => $machineType->getId()], Response::HTTP_SEE_OTHER);
     }
 }

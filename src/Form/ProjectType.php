@@ -10,6 +10,7 @@ use App\Repository\MachineTypeRepository;
 use App\Repository\UserRepository;
 use Symfony\Bridge\Doctrine\Form\Type\EntityType;
 use Symfony\Component\Form\AbstractType;
+use Symfony\Component\Form\Extension\Core\Type\CheckboxType;
 use Symfony\Component\Form\Extension\Core\Type\DateType;
 use Symfony\Component\Form\Extension\Core\Type\EnumType;
 use Symfony\Component\Form\Extension\Core\Type\TextareaType;
@@ -70,6 +71,17 @@ final class ProjectType extends AbstractType
             ])
         ;
 
+        // Yeni projede: seçilen makine tipinin şablonu varsa işleri ondan kur (şablonlu tip yoksa seçenek hiç görünmez).
+        if ($options['is_new'] && [] !== $options['template_types']) {
+            $builder->add('fromTemplate', CheckboxType::class, [
+                'label' => 'Makine tipinin şablonundaki görev ve malzemeleri ekle',
+                'mapped' => false,
+                'required' => false,
+                'data' => true,
+                'help' => 'Şablonu olan tipler: '.implode(', ', $options['template_types']).'. Kişiler ve tarihler sonra atanır.',
+            ]);
+        }
+
         if (!$options['is_new']) {
             $builder->add('status', EnumType::class, [
                 'class' => ProjectStatus::class,
@@ -85,7 +97,9 @@ final class ProjectType extends AbstractType
         $resolver->setDefaults([
             'data_class' => Project::class,
             'is_new' => false,
+            'template_types' => [],
         ]);
         $resolver->setAllowedTypes('is_new', 'bool');
+        $resolver->setAllowedTypes('template_types', 'string[]');
     }
 }

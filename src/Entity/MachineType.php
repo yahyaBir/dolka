@@ -26,6 +26,22 @@ class MachineType
     #[ORM\Column]
     private bool $active = true;
 
+    /**
+     * İş şablonu: bir projeden kopyalanan görev → alt görev → malzeme ağacı (bkz. ProjectTemplateService).
+     * Kişi ve tarih tutulmaz; malzemeler stok kartı id'siyle.
+     *
+     * @var array{tasks: list<array<string, mixed>>}|null
+     */
+    #[ORM\Column(type: 'json', nullable: true)]
+    private ?array $template = null;
+
+    /** Şablonun alındığı proje kodu (bilgi amaçlı). */
+    #[ORM\Column(length: 20, nullable: true)]
+    private ?string $templateSource = null;
+
+    #[ORM\Column(nullable: true)]
+    private ?\DateTimeImmutable $templateUpdatedAt = null;
+
     public function __construct(string $name = '')
     {
         $this->setName($name);
@@ -38,6 +54,37 @@ class MachineType
 
     public function isActive(): bool { return $this->active; }
     public function setActive(bool $active): static { $this->active = $active; return $this; }
+
+    /** @return array{tasks: list<array<string, mixed>>}|null */
+    public function getTemplate(): ?array { return $this->template; }
+    public function getTemplateSource(): ?string { return $this->templateSource; }
+    public function getTemplateUpdatedAt(): ?\DateTimeImmutable { return $this->templateUpdatedAt; }
+    public function hasTemplate(): bool { return null !== $this->template && [] !== $this->template['tasks']; }
+
+    /** @param array{tasks: list<array<string, mixed>>}|null $template */
+    public function setTemplate(?array $template, ?string $source, ?\DateTimeImmutable $at): static
+    {
+        $this->template = $template;
+        $this->templateSource = null === $template ? null : $source;
+        $this->templateUpdatedAt = null === $template ? null : $at;
+
+        return $this;
+    }
+
+    /** @return array{tasks: int, subTasks: int, materials: int} */
+    public function getTemplateSize(): array
+    {
+        $size = ['tasks' => 0, 'subTasks' => 0, 'materials' => 0];
+        foreach ($this->template['tasks'] ?? [] as $task) {
+            ++$size['tasks'];
+            foreach ($task['subTasks'] as $sub) {
+                ++$size['subTasks'];
+                $size['materials'] += count($sub['materials']);
+            }
+        }
+
+        return $size;
+    }
 
     public function __toString(): string { return $this->name; }
 }

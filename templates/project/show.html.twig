@@ -16,6 +16,11 @@
                 {{ include('_partials/icon.html.twig', {name: 'board'}) }}Pano
             </a>
             {% if is_granted('ROLE_ADMIN') %}
+                {% if project.tasks is not empty %}
+                    <a href="{{ path('app_project_template', {code: project.code}) }}" class="btn btn--outline">
+                        {{ include('_partials/icon.html.twig', {name: 'layers'}) }}Şablon yap
+                    </a>
+                {% endif %}
                 <a href="{{ path('app_project_edit', {code: project.code}) }}" class="btn btn--outline">
                     {{ include('_partials/icon.html.twig', {name: 'edit'}) }}Düzenle
                 </a>

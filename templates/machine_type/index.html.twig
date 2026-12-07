@@ -17,12 +17,16 @@
             {% else %}
                 <ul class="divide-y divide-steel-200 overflow-hidden rounded-md border border-steel-300 bg-white" id="machine-types">
                     {% for type in machine_types %}
-                        <li>
-                            <a href="{{ path('app_machine_type_edit', {id: type.id}) }}" class="flex min-h-12 items-center gap-3 px-4 py-2 hover:bg-steel-50 {{ type.active ? '' : 'text-steel-500' }}">
+                        <li class="flex items-center">
+                            <a href="{{ path('app_machine_type_edit', {id: type.id}) }}" class="flex min-h-12 min-w-0 flex-1 items-center gap-3 px-4 py-2 hover:bg-steel-50 {{ type.active ? '' : 'text-steel-500' }}">
                                 <span class="min-w-0 flex-1 truncate font-semibold">{{ type.name }}</span>
                                 {% if not type.active %}<span class="badge badge--muted">Pasif</span>{% endif %}
                                 {{ include('_partials/icon.html.twig', {name: 'edit', class: 'size-5 shrink-0 text-steel-400'}) }}
                                 <span class="sr-only">{{ type.name }} düzenle</span>
+                            </a>
+                            <a href="{{ path('app_machine_type_template', {id: type.id}) }}" class="flex min-h-12 shrink-0 items-center gap-2 border-l border-steel-200 px-4 text-sm font-semibold {{ type.hasTemplate ? 'text-brand' : 'text-steel-500' }} hover:bg-steel-50">
+                                {{ include('_partials/icon.html.twig', {name: 'layers', class: 'size-4'}) }}
+                                {% if type.hasTemplate %}Şablon · {{ type.templateSize.tasks }} görev{% else %}Şablon yok{% endif %}
                             </a>
                         </li>
                     {% endfor %}
