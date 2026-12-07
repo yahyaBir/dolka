@@ -1,1 +1,4 @@
 tests/Fixtures/files/** binary
+# Sunucuda çalışan betikler ve ayar dosyaları her zaman LF ile
+*.sh text eol=lf
+deploy/** text eol=lf
