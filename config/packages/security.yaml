@@ -37,6 +37,7 @@ security:
 
     access_control:
         - { path: ^/giris, roles: PUBLIC_ACCESS }
+        - { path: ^/saglik$, roles: PUBLIC_ACCESS }
         - { path: ^/kullanicilar, roles: ROLE_ADMIN }
         - { path: ^/, roles: ROLE_USER }
 

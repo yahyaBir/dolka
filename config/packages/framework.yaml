@@ -5,6 +5,11 @@ framework:
     # Note that the session will be started ONLY if you read or write from it.
     session: true
 
+    # nginx'in önünde başka bir ters vekil (ör. Cloudflare, şirket proxy'si) varsa onun adresi TRUSTED_PROXIES'e yazılır;
+    # böylece QR etiketlerindeki adresler ve HTTPS doğru üretilir. Bkz. docs/CANLIYA-ALMA.md
+    trusted_proxies: '%env(TRUSTED_PROXIES)%'
+    trusted_headers: ['x-forwarded-for', 'x-forwarded-proto', 'x-forwarded-host', 'x-forwarded-port']
+
     #esi: true
     #fragments: true
 

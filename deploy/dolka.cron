@@ -1,0 +1,9 @@
+# /etc/cron.d/dolka — Dolka Üretim Takip zamanlanmış işleri
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+
+# Her gece 02:30 yedek (veritabanı + yüklenen dosyalar), 14 gün saklanır
+30 2 * * * www-data /var/www/dolka/deploy/backup.sh >> /var/log/dolka-backup.log 2>&1
+
+# Bekleyen önizleme dosyalarını (Excel aktarımında onaylanmamış) bir gün sonra sil
+15 3 * * * www-data find /var/www/dolka/var/imports -type f -mtime +1 -delete 2>/dev/null
