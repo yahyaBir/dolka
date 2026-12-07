@@ -11,7 +11,7 @@ use Psr\Clock\ClockInterface;
 
 /**
  * Uygulama içi bildirimleri üretir. Şimdilik tek tür: yorumda anılma.
- * Bir kişi aynı yorum için en fazla bir kez bildirim alır (düzenlemede yeniden anılsa da); yazar kendine bildirim almaz.
+ * Bir kişi aynı yorum için en fazla bir kez bildirim alır (düzenlemede yeniden anılsa da); anan kişi kendine bildirim almaz.
  */
 final class NotificationService
 {
@@ -22,20 +22,22 @@ final class NotificationService
     ) {
     }
 
-    /** @param list<User> $users anılan kişiler (flush çağıranın işidir) */
-    public function mentioned(Comment $comment, array $users): void
+    /**
+     * @param list<User> $users anılan kişiler (flush çağıranın işidir)
+     * @param User       $actor anan kişi: yorumu yazan ya da düzenleyen (yönetici olabilir)
+     */
+    public function mentioned(Comment $comment, array $users, User $actor): void
     {
-        $author = $comment->getAuthor();
         $already = null === $comment->getId() ? [] : array_map(
             static fn (Notification $n) => $n->getRecipient()->getId(),
             $this->notifications->findBy(['comment' => $comment, 'type' => Notification::TYPE_MENTION]),
         );
 
         foreach ($users as $user) {
-            if ($user === $author || in_array($user->getId(), $already, true)) {
+            if ($user === $actor || in_array($user->getId(), $already, true)) {
                 continue;
             }
-            $this->em->persist(new Notification($user, $author, Notification::TYPE_MENTION, $comment, $this->clock->now()));
+            $this->em->persist(new Notification($user, $actor, Notification::TYPE_MENTION, $comment, $this->clock->now()));
             $already[] = $user->getId();
         }
     }

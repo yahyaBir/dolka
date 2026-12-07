@@ -196,6 +196,31 @@ final class CommentTest extends DatabaseTestCase
         self::assertCount(2, $this->notifications());
     }
 
+    public function testLineBreaksCountAsOneCharacterLikeTheBrowser(): void
+    {
+        // Tarayıcı maxlength satır sonunu 1 sayar ama CRLF (2) gönderir: 4980 harf + 20 satır sonu = 5000.
+        $this->client->loginUser($this->worker);
+        $this->comment($this->taskUrl(), str_repeat(str_repeat('a', 249)."\r\n", 20));
+
+        self::assertCount(1, $this->comments());
+        self::assertStringNotContainsString("\r", $this->comments()[0]->getBody());
+    }
+
+    public function testAdminEditMentionsAreAttributedToTheAdmin(): void
+    {
+        $this->client->loginUser($this->worker);
+        $this->comment($this->taskUrl(), 'Kaynak bitti');
+        $c = $this->comments()[0];
+
+        $this->client->loginUser($this->admin);
+        $this->client->submit($this->editForm($c), ['body' => 'Kaynak bitti @kalfa @patron']);
+
+        $n = $this->notifications();
+        self::assertCount(1, $n, 'yönetici kendini anınca bildirim almaz');
+        self::assertSame($this->other->getId(), $n[0]->getRecipient()->getId());
+        self::assertSame($this->admin->getId(), $n[0]->getActor()?->getId());
+    }
+
     public function testCommentFormCarriesActiveUsersForMentions(): void
     {
         $this->client->loginUser($this->worker);

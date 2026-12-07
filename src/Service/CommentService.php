@@ -25,10 +25,16 @@ final class CommentService
     ) {
     }
 
+    /** Satır sonlarını tek karaktere (\n) indirip kırpar: tarayıcı maxlength'i böyle sayar ama CRLF gönderir. */
+    public static function normalize(string $body): string
+    {
+        return trim(str_replace(["\r\n", "\r"], "\n", $body));
+    }
+
     /** Gövde kurala uyuyorsa null, uymuyorsa Türkçe hata. */
     public static function validate(string $body): ?string
     {
-        $body = trim($body);
+        $body = self::normalize($body);
         if ('' === $body) {
             return 'Yorum boş olamaz.';
         }
@@ -42,19 +48,20 @@ final class CommentService
     public function add(Task $task, ?SubTask $subTask, User $author, string $body): Comment
     {
         $this->assertValid($body);
-        $comment = new Comment($task, $subTask, $author, $body, $this->clock->now());
+        $comment = new Comment($task, $subTask, $author, self::normalize($body), $this->clock->now());
         $this->em->persist($comment);
-        $this->notifications->mentioned($comment, $this->mentions->resolve($comment->getBody()));
+        $this->notifications->mentioned($comment, $this->mentions->resolve($comment->getBody()), $author);
         $this->em->flush();
 
         return $comment;
     }
 
-    public function edit(Comment $comment, string $body): void
+    /** $editor: düzenleyen kişi (yazar ya da yönetici); yeni anmaların bildirimi onun adına gider. */
+    public function edit(Comment $comment, string $body, User $editor): void
     {
         $this->assertValid($body);
-        $comment->edit($body, $this->clock->now());
-        $this->notifications->mentioned($comment, $this->mentions->resolve($comment->getBody()));
+        $comment->edit(self::normalize($body), $this->clock->now());
+        $this->notifications->mentioned($comment, $this->mentions->resolve($comment->getBody()), $editor);
         $this->em->flush();
     }
 

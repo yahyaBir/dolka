@@ -50,7 +50,7 @@ final class CommentController extends AbstractController
             if (!$this->isCsrfTokenValid('comment_edit_'.$comment->getId(), (string) $request->request->get('_token'))) {
                 $error = self::SESSION_EXPIRED;
             } elseif (null === $error = CommentService::validate($body)) {
-                $this->comments->edit($comment, $body);
+                $this->comments->edit($comment, $body, $user);
 
                 return $this->redirect($this->pageOf($comment).'#yorum-'.$comment->getId(), Response::HTTP_SEE_OTHER);
             }
