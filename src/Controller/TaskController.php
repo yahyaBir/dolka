@@ -6,6 +6,7 @@ use App\Entity\Project;
 use App\Entity\Task;
 use App\Entity\User;
 use App\Form\TaskType;
+use App\Repository\ActivityLogRepository;
 use App\Repository\AttachmentRepository;
 use App\Repository\CommentRepository;
 use Doctrine\ORM\EntityManagerInterface;
@@ -45,12 +46,13 @@ final class TaskController extends AbstractController
     }
 
     #[Route('/gorevler/{id}', name: 'app_task_show', requirements: ['id' => '\d+'], methods: ['GET'])]
-    public function show(Task $task, AttachmentRepository $attachments, CommentRepository $comments): Response
+    public function show(Task $task, AttachmentRepository $attachments, CommentRepository $comments, ActivityLogRepository $activity): Response
     {
         return $this->render('task/show.html.twig', [
             'task' => $task,
             'attachments' => $attachments->findForTask($task),
             'comments' => $comments->findForTask($task),
+            'activity' => $activity->findForTask($task),
         ]);
     }
 

@@ -1,0 +1,46 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Etkinlik{% endblock %}
+
+{% block content %}
+    <h1 class="font-display text-3xl font-bold">Etkinlik</h1>
+    <p class="mt-1 text-steel-500">Projelerde kim, ne zaman, ne yaptı. En yeni en üstte.</p>
+
+    <form method="get" class="mt-8 flex flex-wrap gap-3" data-turbo-frame="_top">
+        <label>
+            <span class="sr-only">Proje</span>
+            <select name="proje" class="input input--select w-auto max-w-80" onchange="this.form.requestSubmit()">
+                <option value="">Tüm projeler</option>
+                {% for p in projects %}
+                    <option value="{{ p.code }}" {{ project and project.id == p.id ? 'selected' }}>{{ p.code }} · {{ p.name }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <label>
+            <span class="sr-only">Kişi</span>
+            <select name="kisi" class="input input--select w-auto" onchange="this.form.requestSubmit()">
+                <option value="">Herkes</option>
+                {% for u in users %}
+                    <option value="{{ u.id }}" {{ actor and actor.id == u.id ? 'selected' }}>{{ u.fullName }}</option>
+                {% endfor %}
+            </select>
+        </label>
+        <button class="btn btn--outline">Filtrele</button>
+    </form>
+
+    <div class="mt-6 overflow-hidden rounded-md border border-steel-300 bg-white">
+        {{ include('_partials/activity_list.html.twig', {logs: logs, list_id: 'etkinlik-listesi', empty_text: project or actor ? 'Bu süzgece uyan etkinlik yok.' : 'Henüz etkinlik yok.'}) }}
+    </div>
+
+    {% if page > 1 or hasNext %}
+        {% set query = {proje: project ? project.code : null, kisi: actor ? actor.id : null}|filter(v => v is not null) %}
+        <nav class="mt-4 flex justify-between" aria-label="Sayfalar">
+            {% if page > 1 %}
+                <a href="{{ path('app_activity_index', query|merge({sayfa: page - 1})) }}" class="btn btn--outline">← Daha yeni</a>
+            {% else %}<span></span>{% endif %}
+            {% if hasNext %}
+                <a href="{{ path('app_activity_index', query|merge({sayfa: page + 1})) }}" class="btn btn--outline">Daha eski →</a>
+            {% endif %}
+        </nav>
+    {% endif %}
+{% endblock %}

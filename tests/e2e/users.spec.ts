@@ -16,7 +16,7 @@ test.describe('Kullanıcı yönetimi (yönetici)', () => {
   test('yeni kullanıcı eklenir ve listede görünür', async ({ page }) => {
     const id = unique();
     await page.goto('/kullanicilar');
-    await page.getByRole('link', { name: 'Kullanıcı ekle' }).click();
+    await page.getByRole('link', { name: 'Kullanıcı ekle', exact: true }).click();
 
     await page.getByLabel('Ad soyad').fill(`Gülşen Depo ${id}`);
     await page.getByLabel('Kullanıcı adı').fill(`Gülşen.${id}`);

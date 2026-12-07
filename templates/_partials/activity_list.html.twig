@@ -1,0 +1,41 @@
+{#
+    Etkinlik satırları. logs: ActivityLog[]; context: 'project' (proje kodu + görev göster), 'task' (yalnızca alt görev
+    adı zaten cümlede) ya da 'none'. list_id: <ul> kimliği (sayfada süzgeçli liste için).
+#}
+{% set context = context|default('project') %}
+{% set tones = {create: 'bg-brand', status: 'bg-ok', comment: 'bg-steel-500', file: 'bg-steel-500', material: 'bg-warn', update: 'bg-steel-300'} %}
+{% if logs is empty %}
+    <p class="px-4 py-5 text-steel-500">{{ empty_text|default('Henüz etkinlik yok.') }}</p>
+{% else %}
+    <ul class="divide-y divide-steel-200"{% if list_id is defined %} id="{{ list_id }}"{% endif %}>
+        {% for log in logs %}
+            <li class="flex gap-3 px-4 py-3" data-type="{{ log.type }}">
+                <span class="mt-2 size-2 shrink-0 rounded-full {{ tones[log.kind] ?? 'bg-steel-300' }}" aria-hidden="true"></span>
+                <div class="min-w-0 flex-1">
+                    <p>
+                        <span class="font-semibold">{{ log.actor ? log.actor.fullName : 'Sistem' }}</span>
+                        <span class="text-steel-500">·</span>
+                        {% if log.subTask %}
+                            <a href="{{ path('app_subtask_show', {id: log.subTask.id}) }}" class="hover:underline">{{ log.summary }}</a>
+                        {% elseif log.task %}
+                            <a href="{{ path('app_task_show', {id: log.task.id}) }}" class="hover:underline">{{ log.summary }}</a>
+                        {% else %}
+                            <a href="{{ path('app_project_show', {code: log.project.code}) }}" class="hover:underline">{{ log.summary }}</a>
+                        {% endif %}
+                    </p>
+                    {% if log.detail %}
+                        {% set text = log.detail|replace({"\n": ' '}) %}
+                        <p class="mt-0.5 truncate text-sm text-steel-600">“{{ text|length > 140 ? text|slice(0, 139) ~ '…' : text }}”</p>
+                    {% endif %}
+                    <p class="mt-0.5 text-xs text-steel-500">
+                        <time datetime="{{ log.createdAt|date('c') }}">{{ log.createdAt|date('d.m.Y H:i') }}</time>
+                        {% if context == 'project' %}
+                            · <a href="{{ path('app_project_show', {code: log.project.code}) }}" class="font-semibold hover:underline">{{ log.project.code }}</a> {{ log.project.name }}
+                            {% if log.task %} · #{{ log.task.number }} {{ log.task.title }}{% endif %}
+                        {% endif %}
+                    </p>
+                </div>
+            </li>
+        {% endfor %}
+    </ul>
+{% endif %}

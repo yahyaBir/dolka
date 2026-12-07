@@ -6,6 +6,7 @@ use App\Entity\Project;
 use App\Entity\User;
 use App\Enum\ProjectStatus;
 use App\Form\ProjectType;
+use App\Repository\ActivityLogRepository;
 use App\Repository\ProjectRepository;
 use App\Service\ProjectCodeGenerator;
 use Doctrine\ORM\EntityManagerInterface;
@@ -68,9 +69,9 @@ final class ProjectController extends AbstractController
     }
 
     #[Route('/{code}', name: 'app_project_show', requirements: ['code' => self::CODE], methods: ['GET'])]
-    public function show(#[MapEntity(expr: 'repository.findOneWithTree(code)', message: 'Proje bulunamadı.')] Project $project): Response
+    public function show(#[MapEntity(expr: 'repository.findOneWithTree(code)', message: 'Proje bulunamadı.')] Project $project, ActivityLogRepository $activity): Response
     {
-        return $this->render('project/show.html.twig', ['project' => $project]);
+        return $this->render('project/show.html.twig', ['project' => $project, 'activity' => $activity->findForProject($project)]);
     }
 
     #[Route('/{code}/duzenle', name: 'app_project_edit', requirements: ['code' => self::CODE], methods: ['GET', 'POST'])]

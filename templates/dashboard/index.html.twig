@@ -97,5 +97,141 @@
                 {% endif %}
             {% endif %}
         </section>
+
+        <div class="mt-10 space-y-10">
+            {# Yönetici: açık projelerin ilerlemesi #}
+            <section id="project-progress" aria-labelledby="progress-heading">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="progress-heading" class="font-display text-xl font-semibold">Devam eden projeler</h2>
+                    {% if admin.openProjects|length > 10 %}<a href="{{ path('app_project_index') }}" class="text-sm font-semibold text-brand hover:underline">Tümünü gör ({{ admin.openProjects|length }})</a>{% endif %}
+                </div>
+                {% if admin.openProjects is empty %}
+                    <p class="mt-2 rounded-md border border-dashed border-steel-300 bg-white px-4 py-5 text-steel-500">Devam eden proje yok.</p>
+                {% else %}
+                    <ul class="mt-3 divide-y divide-steel-200 rounded-md border border-steel-300 bg-white">
+                        {% for project in admin.openProjects|slice(0, 10) %}
+                            <li>
+                                <a href="{{ path('app_project_show', {code: project.code}) }}" class="flex flex-col gap-2 px-4 py-3 hover:bg-steel-50 sm:flex-row sm:items-center">
+                                    <span class="min-w-0 flex-1">
+                                        <span class="font-semibold">{{ project.code }}</span>
+                                        <span class="block truncate text-sm text-steel-600">{{ project.name }}{% if project.customer %} · {{ project.customer }}{% endif %}</span>
+                                    </span>
+                                    {{ include('_partials/status.html.twig', {status: project.status}) }}
+                                    <span class="w-full sm:w-44">{{ include('_partials/progress.html.twig', {value: admin.progress[project.id] ?? 0}) }}</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            {# Yönetici: departman yükü #}
+            <section id="department-load" aria-labelledby="load-heading">
+                <h2 id="load-heading" class="font-display text-xl font-semibold">Departman yükü</h2>
+                {% if admin.departmentLoad is empty %}
+                    <p class="mt-2 rounded-md border border-dashed border-steel-300 bg-white px-4 py-5 text-steel-500">Açık iş yok.</p>
+                {% else %}
+                    <div class="mt-3 overflow-x-auto rounded-md border border-steel-300 bg-white">
+                        <table class="w-full text-left text-sm">
+                            <thead class="border-b border-steel-300 text-steel-500">
+                                <tr>
+                                    <th scope="col" class="px-4 py-2 font-medium">Departman</th>
+                                    <th scope="col" class="px-2 py-2 text-right font-medium">Yapılacak</th>
+                                    <th scope="col" class="px-2 py-2 text-right font-medium">Devam</th>
+                                    <th scope="col" class="px-2 py-2 text-right font-medium">Beklemede</th>
+                                    <th scope="col" class="px-2 py-2 text-right font-medium">Kontrolde</th>
+                                    <th scope="col" class="px-2 py-2 text-right font-semibold text-ink">Toplam</th>
+                                    <th scope="col" class="px-4 py-2 text-right font-medium">Geciken</th>
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-steel-200 tabular-nums">
+                                {% for row in admin.departmentLoad %}
+                                    <tr>
+                                        <th scope="row" class="px-4 py-2 font-medium">{{ row.label }}</th>
+                                        <td class="px-2 py-2 text-right">{{ row.todo }}</td>
+                                        <td class="px-2 py-2 text-right">{{ row.in_progress }}</td>
+                                        <td class="px-2 py-2 text-right">{{ row.on_hold }}</td>
+                                        <td class="px-2 py-2 text-right">{{ row.review }}</td>
+                                        <td class="px-2 py-2 text-right font-semibold">{{ row.total }}</td>
+                                        <td class="px-4 py-2 text-right {{ row.overdue > 0 ? 'font-semibold text-danger' : 'text-steel-500' }}">{{ row.overdue }}</td>
+                                    </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+
+    {% if stock %}
+        <div class="mt-10 grid gap-10 xl:grid-cols-2">
+            {# Depo + yönetici: kritik stoklar #}
+            <section id="critical-stock" aria-labelledby="critical-heading">
+                <div class="flex flex-wrap items-baseline justify-between gap-2">
+                    <h2 id="critical-heading" class="font-display text-xl font-semibold">
+                        Kritik stoklar
+                        {% if stock.criticalTotal > 0 %}<span class="ml-1 text-base font-medium text-steel-500">({{ stock.criticalTotal }})</span>{% endif %}
+                    </h2>
+                    {% if stock.criticalTotal > stock.critical|length %}
+                        <a href="{{ path('app_stock_index', {kritik: 1}) }}" class="text-sm font-semibold text-brand hover:underline">Tümünü gör</a>
+                    {% endif %}
+                </div>
+                {% if stock.critical is empty %}
+                    <p class="mt-2 rounded-md border border-dashed border-steel-300 bg-white px-4 py-5 text-steel-500">Kritik seviyede stok yok.</p>
+                {% else %}
+                    <ul class="mt-3 divide-y divide-steel-200 rounded-md border border-steel-300 bg-white">
+                        {% for item in stock.critical %}
+                            <li>
+                                <a href="{{ path('app_stock_show', {code: item.code}) }}" class="flex items-center gap-3 px-4 py-3 hover:bg-steel-50">
+                                    {{ include('_partials/icon.html.twig', {name: 'alert', class: 'size-5 shrink-0 text-danger'}) }}
+                                    <span class="min-w-0 flex-1">
+                                        <span class="font-semibold">{{ item.code }}</span>
+                                        <span class="block truncate text-sm text-steel-600">{{ item.name }}</span>
+                                    </span>
+                                    <span class="text-right text-sm tabular-nums">
+                                        <span class="font-semibold text-danger">{{ item.quantity|qty }} {{ item.unit.label }}</span>
+                                        <span class="block text-steel-500">kritik {{ item.criticalLevel|qty }}</span>
+                                    </span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+
+            {# Depo + yönetici: açık sayımlar #}
+            <section id="open-counts" aria-labelledby="counts-heading">
+                <h2 id="counts-heading" class="font-display text-xl font-semibold">Açık sayımlar</h2>
+                {% if stock.openCounts is empty %}
+                    <p class="mt-2 rounded-md border border-dashed border-steel-300 bg-white px-4 py-5 text-steel-500">Devam eden sayım yok.</p>
+                {% else %}
+                    <ul class="mt-3 divide-y divide-steel-200 rounded-md border border-steel-300 bg-white">
+                        {% for count in stock.openCounts %}
+                            <li>
+                                <a href="{{ path('app_count_show', {id: count.id}) }}" class="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 hover:bg-steel-50">
+                                    <span class="font-semibold">Sayım #{{ count.id }}</span>
+                                    <span class="min-w-0 flex-1 truncate text-sm text-steel-600">{{ count.category ? count.category.name : 'Tüm depo' }}{% if count.note %} · {{ count.note }}{% endif %}</span>
+                                    <span class="text-sm tabular-nums text-steel-500">{{ count.countedLines }}/{{ count.lines|length }} sayıldı</span>
+                                </a>
+                            </li>
+                        {% endfor %}
+                    </ul>
+                {% endif %}
+            </section>
+        </div>
+    {% endif %}
+
+    {% if admin %}
+        {# Yönetici: son etkinlikler #}
+        <section id="recent-activity" class="mt-10" aria-labelledby="activity-heading">
+            <div class="flex flex-wrap items-baseline justify-between gap-2">
+                <h2 id="activity-heading" class="font-display text-xl font-semibold">Son etkinlikler</h2>
+                <a href="{{ path('app_activity_index') }}" class="text-sm font-semibold text-brand hover:underline">Tümünü gör</a>
+            </div>
+            <div class="mt-3 overflow-hidden rounded-md border border-steel-300 bg-white">
+                {{ include('_partials/activity_list.html.twig', {logs: admin.activity}) }}
+            </div>
+        </section>
     {% endif %}
 {% endblock %}

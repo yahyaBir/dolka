@@ -94,4 +94,6 @@
             {% endfor %}
         </div>
     {% endif %}
+
+    {{ include('_partials/activity_section.html.twig', {logs: activity, more_url: path('app_activity_index', {proje: project.code})}) }}
 {% endblock %}

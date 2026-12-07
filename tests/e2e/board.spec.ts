@@ -32,10 +32,10 @@ test.describe.serial('Kanban panosu', () => {
     await expect(page).toHaveURL(/\/projeler\/PRJ-\d{4}-\d{3}$/);
     boardUrl = new URL(page.url()).pathname + '/pano';
 
-    await page.getByRole('link', { name: 'Görev ekle' }).first().click();
+    await page.getByRole('link', { name: 'Görev ekle', exact: true }).first().click();
     await page.getByLabel('Görev başlığı').fill('Şasi');
     await page.getByRole('button', { name: 'Görevi ekle' }).click();
-    await page.getByRole('link', { name: 'Alt görev ekle' }).first().click();
+    await page.getByRole('link', { name: 'Alt görev ekle', exact: true }).first().click();
     await page.getByLabel('Alt görev başlığı').fill(title);
     await page.getByLabel('Sorumlu').selectOption({ label: USERS.worker.fullName });
     await page.getByRole('button', { name: 'Alt görevi ekle' }).click();

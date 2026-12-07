@@ -57,4 +57,5 @@
 
     {{ include('_partials/attachments.html.twig', {attachments: attachments, upload_url: path('app_attachment_upload_task', {id: task.id})}) }}
     {{ include('_partials/comments.html.twig', {comments: comments, add_url: path('app_comment_add_task', {id: task.id})}) }}
+    {{ include('_partials/activity_section.html.twig', {logs: activity, more_url: path('app_activity_index', {proje: task.project.code})}) }}
 {% endblock %}
