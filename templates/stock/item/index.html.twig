@@ -14,9 +14,14 @@
             <p class="mt-1 text-steel-500">Depodaki malzemeler, miktarları ve kritik seviyeleri.</p>
         </div>
         {% if is_granted('ROLE_DEPO') %}
-            <a href="{{ path('app_stock_new') }}" class="btn btn--primary">
-                {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Stok kartı ekle
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ path('app_stock_import') }}" class="btn btn--outline">
+                    {{ include('_partials/icon.html.twig', {name: 'file'}) }}Excel'den aktar
+                </a>
+                <a href="{{ path('app_stock_new') }}" class="btn btn--primary">
+                    {{ include('_partials/icon.html.twig', {name: 'plus'}) }}Stok kartı ekle
+                </a>
+            </div>
         {% endif %}
     </div>
 

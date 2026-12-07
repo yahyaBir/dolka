@@ -1,0 +1,78 @@
+{% extends 'base.html.twig' %}
+
+{% block title %}Aktarım önizlemesi{% endblock %}
+
+{% block content %}
+    <a href="{{ path('app_stock_import') }}" class="text-sm font-medium text-steel-500 hover:text-ink">Excel'den aktar</a>
+    <h1 class="mt-1 font-display text-3xl font-bold sm:text-4xl">Önizleme</h1>
+    <p class="mt-1 text-steel-500">{{ file_name }} · {{ read.rows|length }} satır</p>
+
+    {% if read.errors is not empty %}
+        <div class="form-alert mt-6" role="alert" id="import-errors">
+            <p class="font-semibold">Dosya aktarılamaz:</p>
+            <ul class="mt-1 list-disc pl-5">{% for e in read.errors %}<li>{{ e }}</li>{% endfor %}</ul>
+        </div>
+    {% elseif error_rows is not empty %}
+        <div class="form-alert mt-6" role="alert" id="import-errors">
+            <p class="font-semibold">{{ error_rows|length }} satırda hata var; hiçbir kart eklenmedi. Dosyayı düzeltip yeniden yükleyin.</p>
+        </div>
+        <div class="mt-4 overflow-x-auto rounded-md border border-steel-300 bg-white">
+            <table class="w-full text-left text-sm">
+                <thead class="border-b border-steel-300 text-steel-500">
+                    <tr><th scope="col" class="px-4 py-2 font-medium">Satır</th><th scope="col" class="px-4 py-2 font-medium">Ad</th><th scope="col" class="px-4 py-2 font-medium">Hata</th></tr>
+                </thead>
+                <tbody class="divide-y divide-steel-200" id="error-rows">
+                    {% for row in error_rows %}
+                        <tr>
+                            <td class="px-4 py-2 tabular-nums">{{ row.line }}</td>
+                            <td class="px-4 py-2 font-medium">{{ row.item.name ?: '—' }}</td>
+                            <td class="px-4 py-2 text-danger">{{ row.errors|join(' ') }}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% else %}
+        <div class="mt-6 rounded-md border-l-4 border-ok bg-ok-soft px-4 py-3 text-sm font-medium text-ok" role="status">
+            {{ read.rows|length }} kart aktarılmaya hazır.
+            {% if read.newBrands is not empty %} Yeni marka: {{ read.newBrands|join(', ') }}.{% endif %}
+            {% if read.newSuppliers is not empty %} Yeni tedarikçi: {{ read.newSuppliers|join(', ') }}.{% endif %}
+        </div>
+        <form method="post" action="{{ path('app_stock_import_run') }}" class="mt-4 flex flex-wrap gap-3" data-turbo="false">
+            <input type="hidden" name="_token" value="{{ csrf_token('stock_import_run') }}">
+            <input type="hidden" name="token" value="{{ token }}">
+            <button type="submit" class="btn btn--primary">{{ read.rows|length }} kartı aktar</button>
+            <a href="{{ path('app_stock_import') }}" class="btn btn--ghost">Vazgeç</a>
+        </form>
+    {% endif %}
+
+    {% if read.rows is not empty %}
+        <h2 class="mt-10 font-display text-xl font-semibold">Satırlar{% if read.rows|length > 100 %} (ilk 100){% endif %}</h2>
+        <div class="mt-3 overflow-x-auto rounded-md border border-steel-300 bg-white">
+            <table class="w-full text-left text-sm" id="preview-rows">
+                <thead class="border-b border-steel-300 text-steel-500">
+                    <tr>
+                        <th scope="col" class="px-4 py-2 font-medium">Satır</th>
+                        <th scope="col" class="px-4 py-2 font-medium">Kategori</th>
+                        <th scope="col" class="px-4 py-2 font-medium">Ad</th>
+                        <th scope="col" class="px-4 py-2 text-right font-medium">Açılış</th>
+                        <th scope="col" class="px-4 py-2 font-medium">Marka</th>
+                        <th scope="col" class="px-4 py-2 font-medium">Ölçüler</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-steel-200">
+                    {% for row in read.rows|slice(0, 100) %}
+                        <tr class="{{ row.errors is empty ? '' : 'bg-danger-soft' }}">
+                            <td class="px-4 py-2 tabular-nums">{{ row.line }}</td>
+                            <td class="px-4 py-2">{{ row.item.category.id ? row.item.category.name : '—' }}</td>
+                            <td class="px-4 py-2 font-medium">{{ row.item.name }}</td>
+                            <td class="px-4 py-2 text-right tabular-nums">{{ row.quantity|qty }} {{ row.item.unit.symbol }}</td>
+                            <td class="px-4 py-2">{{ row.item.brand ? row.item.brand.name : '' }}</td>
+                            <td class="px-4 py-2 text-steel-600">{% for a in row.item.formattedAttributes %}{{ a.attribute.name }}: {{ a.value }}{% if not loop.last %} · {% endif %}{% endfor %}</td>
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    {% endif %}
+{% endblock %}
